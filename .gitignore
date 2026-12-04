@@ -8,17 +8,16 @@ wheels/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
-site/
 .ipynb_checkpoints/
+
+# Docs
+site/
+
 # Other junk
 .DS_Store
 
 # Virtual environments
 .venv
 .env
-<<<<<<< HEAD
-=======
 
-# Docs
-site/
 
