@@ -1,17 +1,74 @@
 import numpy as np
 import numpy.typing as npt
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from tqdm import tqdm
 
-from qiskit import QuantumCircuit
-from qiskit_aer.primitives import EstimatorV2 as Estimator
+from qiskit import QuantumCircuit, transpile
 from qiskit.quantum_info import SparsePauliOp
 from qiskit_aer.noise import NoiseModel
+from qiskit_aer.primitives import EstimatorV2 as Estimator
 from qiskit_ibm_runtime.fake_provider import FakeSherbrooke
 
 
-# Custom Exception for Unsupported Ansatz Choice: 
+# FakeSherbrooke is expensive to construct; reuse one device and its noise model.
+_sherbrooke_backend: Any = None
+_sherbrooke_noise: Any = None
+
+
+def _sherbrooke() -> Tuple[Any, NoiseModel]:
+    """Return the FakeSherbrooke backend and an Aer noise model built from it."""
+    global _sherbrooke_backend, _sherbrooke_noise
+    if _sherbrooke_backend is None or _sherbrooke_noise is None:
+        _sherbrooke_backend = FakeSherbrooke()
+        _sherbrooke_noise = NoiseModel.from_backend(_sherbrooke_backend)
+    return _sherbrooke_backend, _sherbrooke_noise
+
+
+def _run_estimator(
+    qc: QuantumCircuit,
+    observable: SparsePauliOp,
+    shots: int,
+    noisy: bool,
+) -> Any:
+    """Estimate ``observable`` on ``qc``.
+
+    Aer ``EstimatorV2`` ignores ``run_options["shots"]`` and returns the exact
+    statevector expectation unless ``default_precision`` is set. A shot budget
+    of ``shots`` is the precision ``1/sqrt(shots)``.
+
+    Gate errors in the FakeSherbrooke noise model apply only to that device's
+    basis. With ``noisy=True`` the circuit is transpiled onto FakeSherbrooke
+    and the observable is mapped with the transpiler layout before the noisy
+    simulation.
+    """
+    # Look up Estimator at call time so callers can replace qflux's estimator.
+    options: dict[str, Any] = {"default_precision": float(1.0 / np.sqrt(shots))}
+    circuit = qc
+    measured = observable
+    if noisy:
+        backend, noise_model = _sherbrooke()
+        circuit = transpile(qc, backend=backend, optimization_level=1, seed_transpiler=7)
+        measured = observable.apply_layout(circuit.layout)
+        options["backend_options"] = {"noise_model": noise_model}
+    estimator = Estimator(options=options)
+    return estimator.run([(circuit, measured)]).result()[0]
+
+
+def _truncated_svd_pinv(matrix: npt.ArrayLike, cutoff: float) -> npt.NDArray[np.float64]:
+    """Pseudoinverse of ``matrix`` that drops singular values below ``cutoff``.
+
+    Discarded modes are set to zero and do not contribute to the parameter update.
+    """
+    left, singular_values, right_h = np.linalg.svd(np.asarray(matrix, dtype=float))
+    inverse_singular = np.array(
+        [1.0 / value if value >= cutoff else 0.0 for value in singular_values],
+        dtype=float,
+    )
+    return right_h.T @ np.diag(inverse_singular) @ left.T
+
+
+# Custom Exception for Unsupported Ansatz Choice:
 class UnsupportedAnsatz(Exception):
     """Custom exception for unsupported ansatz."""
     pass
@@ -118,8 +175,10 @@ class TwoLocalAnsatz:
             init_circ (QuantumCircuit): The qiskit circuit representing the initial state of the system.
             params (numpy.array): A numpy array which contains the values of each parameter of the ansatz.
             N (int): The number of qubits.
-            shots (int, optional): The number of shots used to estimate each element of the A_ij matrix. Defaults to 2**10.
-            noisy (bool, optional): A boolean used to turn on and off the Fake-Sherbrooke qiskit noisy backend. Defaults to False.
+            shots (int, optional): Number of shots used to estimate each element of the A_ij matrix,
+                as EstimatorV2 precision ``1/sqrt(shots)``. Defaults to 2**10.
+            noisy (bool, optional): If True, transpile each circuit onto FakeSherbrooke and simulate
+                with that device's noise model. Defaults to False.
 
         Returns:
             numpy.array: The A_ij matrix
@@ -133,19 +192,8 @@ class TwoLocalAnsatz:
                 qc = qc.compose(ansatz, [k for k in range(N + 1)])
 
                 observable = SparsePauliOp.from_list([("Z" + "I" * N, 1.0)])
-                if noisy:
-                    device_backend = FakeSherbrooke()
-                    coupling_map = device_backend.coupling_map
-                    noise_model = NoiseModel.from_backend(device_backend)
-                    basis_gates = noise_model.basis_gates
-                    estimator = Estimator(options={
-                                        "backend_options":{"noise_model": noise_model},
-                                        "run_options":{"shots": shots}}
-                    )
-                else:
-                    estimator = Estimator(options={"run_options":{"shots": shots}})
-                result = estimator.run([(qc, observable)]).result()
-                A[i][i + j] = 0.25 * result[0].data.evs
+                result = _run_estimator(qc, observable, shots, noisy)
+                A[i][i + j] = 0.25 * result.data.evs
                 A[i + j][i] = A[i][i + j]
         return np.array(A)
 
@@ -209,10 +257,12 @@ class TwoLocalAnsatz:
             params (numpy.array): A numpy array containing the values of the parameters of the ansatz.
             H (SparsePauliOp): The Hamiltonian.
             N (int): The number of qubits.
-            shots (int, optional): The number of shots to be used to measure each element of the C_i vector. Defaults to 2**10.
+            shots (int, optional): Number of shots used to estimate each element of the C_i vector,
+                as EstimatorV2 precision ``1/sqrt(shots)``. Defaults to 2**10.
             evolution_type (str, optional): This determines if the evolution will be real-time or imaginary-time
                 through the addition of an extra gate. Defaults to "real".
-            noisy (bool, optional): A boolean used to turn on and off the Fake-Sherbrooke qiskit noisy backend. Defaults to False.
+            noisy (bool, optional): If True, transpile each circuit onto FakeSherbrooke and simulate
+                with that device's noise model. Defaults to False.
 
         Returns:
             numpy.array: The C_i vector.
@@ -228,19 +278,8 @@ class TwoLocalAnsatz:
                 qc = qc.compose(ansatz, [k for k in range(N + 1)])
 
                 observable = SparsePauliOp.from_list([("Z" + "I" * N, 1.0)])
-                if noisy:
-                    device_backend = FakeSherbrooke()
-                    coupling_map = device_backend.coupling_map
-                    noise_model = NoiseModel.from_backend(device_backend)
-                    basis_gates = noise_model.basis_gates
-                    estimator = Estimator(options={
-                                            "backend_options":{"noise_model": noise_model},
-                                            "run_options":{"shots": shots}}
-                        )
-                else:
-                    estimator = Estimator(options={"run_options":{"shots": shots}})
-                result = estimator.run([(qc, observable)]).result()
-                C[i] -= 1 / 2 * H.coeffs[pauli_string].real * result[0].data.evs
+                result = _run_estimator(qc, observable, shots, noisy)
+                C[i] -= 1 / 2 * H.coeffs[pauli_string].real * result.data.evs
         return np.array(C)
     
         
@@ -326,22 +365,11 @@ class ExcitationPreservingAnsatz:
                         qc = qc.compose(ansatz, [k for k in range(N+1)])
                         
                         observable = SparsePauliOp.from_list([("Z"+"I"*N, 1.0)])
-                        if noisy:
-                            device_backend = FakeSherbrooke()
-                            coupling_map = device_backend.coupling_map
-                            noise_model = NoiseModel.from_backend(device_backend)
-                            basis_gates = noise_model.basis_gates
-                            estimator = Estimator(options={
-                                                "backend_options":{"noise_model": noise_model},
-                                                "run_options":{"shots": shots}}
-                            )
-                        else:
-                            estimator = Estimator(options={"run_options":{"shots": shots}})
-                        result = estimator.run([(qc.decompose(), observable)]).result()
+                        result = _run_estimator(qc.decompose(), observable, shots, noisy)
                         
-                        A[i][i+j] += 1/4*result[0].data.evs
+                        A[i][i+j] += 1/4*result.data.evs
                         if(j != 0):
-                            A[i+j][i] += 1/4*result[0].data.evs
+                            A[i+j][i] += 1/4*result.data.evs
                     else:
                         for XX2 in [True, False]:
                             qc = QuantumCircuit(N+1, 1)
@@ -350,22 +378,11 @@ class ExcitationPreservingAnsatz:
                             qc = qc.compose(ansatz, [k for k in range(N+1)])
                             
                             observable = SparsePauliOp.from_list([("Z"+"I"*N, 1.0)])
-                            if noisy:
-                                device_backend = FakeSherbrooke()
-                                coupling_map = device_backend.coupling_map
-                                noise_model = NoiseModel.from_backend(device_backend)
-                                basis_gates = noise_model.basis_gates
-                                estimator = Estimator(options={
-                                                    "backend_options":{"noise_model": noise_model},
-                                                    "run_options":{"shots": shots}}
-                                )
-                            else:
-                                estimator = Estimator(options={"run_options":{"shots": shots}})
-                            result = estimator.run([(qc.decompose(), observable)]).result()
+                            result = _run_estimator(qc.decompose(), observable, shots, noisy)
                             
-                            A[i][i+j] += 1/4*result[0].data.evs#*1/2
+                            A[i][i+j] += 1/4*result.data.evs#*1/2
                             if(j != 0):
-                                A[i+j][i] += 1/4*result[0].data.evs#*1/2
+                                A[i+j][i] += 1/4*result.data.evs#*1/2
                 else:
                     for XX1 in [True, False]:
                         if((i+j)%(2*N-1) < N):
@@ -375,22 +392,11 @@ class ExcitationPreservingAnsatz:
                             qc = qc.compose(ansatz, [k for k in range(N+1)])
                             
                             observable = SparsePauliOp.from_list([("Z"+"I"*N, 1.0)])
-                            if noisy:
-                                device_backend = FakeSherbrooke()
-                                coupling_map = device_backend.coupling_map
-                                noise_model = NoiseModel.from_backend(device_backend)
-                                basis_gates = noise_model.basis_gates
-                                estimator = Estimator(options={
-                                                    "backend_options":{"noise_model": noise_model},
-                                                    "run_options":{"shots": shots}}
-                                )
-                            else:
-                                estimator = Estimator(options={"run_options":{"shots": shots}})
-                            result = estimator.run([(qc.decompose(), observable)]).result()
+                            result = _run_estimator(qc.decompose(), observable, shots, noisy)
                             
-                            A[i][i+j] += 1/4*result[0].data.evs#*1/2
+                            A[i][i+j] += 1/4*result.data.evs#*1/2
                             if(j != 0):
-                                A[i+j][i] += 1/4*result[0].data.evs#*1/2
+                                A[i+j][i] += 1/4*result.data.evs#*1/2
                         else:
                             for XX2 in [True, False]:
                                 qc = QuantumCircuit(N+1, 1)
@@ -399,22 +405,11 @@ class ExcitationPreservingAnsatz:
                                 qc = qc.compose(ansatz, [k for k in range(N+1)])
                                 
                                 observable = SparsePauliOp.from_list([("Z"+"I"*N, 1.0)])
-                                if noisy:
-                                    device_backend = FakeSherbrooke()
-                                    coupling_map = device_backend.coupling_map
-                                    noise_model = NoiseModel.from_backend(device_backend)
-                                    basis_gates = noise_model.basis_gates
-                                    estimator = Estimator(options={
-                                                        "backend_options":{"noise_model": noise_model},
-                                                        "run_options":{"shots": shots}}
-                                    )
-                                else:
-                                    estimator = Estimator(options={"run_options":{"shots": shots}})
-                                result = estimator.run([(qc.decompose(), observable)]).result()
+                                result = _run_estimator(qc.decompose(), observable, shots, noisy)
                                 
-                                A[i][i+j] += 1/4*result[0].data.evs#*1/4
+                                A[i][i+j] += 1/4*result.data.evs#*1/4
                                 if(j != 0):
-                                    A[i+j][i] += 1/4*result[0].data.evs#*1/4
+                                    A[i+j][i] += 1/4*result.data.evs#*1/4
         return A
 
     def C_Circuit(self, params, i, pauli_string, N, XX, evolution_type="real"):
@@ -445,20 +440,9 @@ class ExcitationPreservingAnsatz:
                     qc = qc.compose(ansatz, [k for k in range(N+1)])
                     
                     observable = SparsePauliOp.from_list([("Z"+"I"*N, 1.0)])
-                    if noisy:
-                        device_backend = FakeSherbrooke()
-                        coupling_map = device_backend.coupling_map
-                        noise_model = NoiseModel.from_backend(device_backend)
-                        basis_gates = noise_model.basis_gates
-                        estimator = Estimator(options={
-                                            "backend_options":{"noise_model": noise_model},
-                                            "run_options":{"shots": shots}}
-                        )
-                    else:
-                        estimator = Estimator(options={"run_options":{"shots": shots}})
-                    result = estimator.run([(qc.decompose(), observable)]).result()
+                    result = _run_estimator(qc.decompose(), observable, shots, noisy)
 
-                    C[i] -= 1/2*H.coeffs[pauli_string].real*result[0].data.evs
+                    C[i] -= 1/2*H.coeffs[pauli_string].real*result.data.evs
                 else:
                     for XX in [True, False]:
                         qc = QuantumCircuit(N+1, 1)
@@ -467,20 +451,9 @@ class ExcitationPreservingAnsatz:
                         qc = qc.compose(ansatz, [k for k in range(N+1)])
                         
                         observable = SparsePauliOp.from_list([("Z"+"I"*N, 1.0)])
-                        if noisy:
-                            device_backend = FakeSherbrooke()
-                            coupling_map = device_backend.coupling_map
-                            noise_model = NoiseModel.from_backend(device_backend)
-                            basis_gates = noise_model.basis_gates
-                            estimator = Estimator(options={
-                                                "backend_options":{"noise_model": noise_model},
-                                                "run_options":{"shots": shots}}
-                            )
-                        else:
-                            estimator = Estimator(options={"run_options":{"shots": shots}})
-                        result = estimator.run([(qc.decompose(), observable)]).result()
+                        result = _run_estimator(qc.decompose(), observable, shots, noisy)
 
-                        C[i] -= 1/2*H.coeffs[pauli_string].real*result[0].data.evs#*1/2
+                        C[i] -= 1/2*H.coeffs[pauli_string].real*result.data.evs#*1/2
         return C
 
     def Construct_Ansatz(self, init_circ=None, params=None, param_init: float = 0.0, N=None):
@@ -532,32 +505,23 @@ def ansatz_energy(
         init_circ (QuantumCircuit): A qiskit circuit constructing the initial state of the system.
         params (numpy.array): A numpy vector containing the values of the parameters of the ansatz at a specific time.
         H (SparsePauliOp): The Hamiltonian.
-        shots (_type_, optional): The number of shots to be used to measure the energy. Defaults to 2**14.
-        noisy (bool, optional): A boolean used to turn on and off the Fake-Sherbrooke qiskit noisy backend. Defaults to False.
+        shots (_type_, optional): Number of shots used to estimate the energy, as EstimatorV2
+            precision ``1/sqrt(shots)``. Defaults to 2**14.
+        noisy (bool, optional): If True, transpile the ansatz onto FakeSherbrooke and simulate
+            with that device's noise model. Defaults to False.
         ansatz_type (str, optional): The type of ansatz to use. Defaults to "TwoLocal".
     Returns:
         (float, float): Return (energy, variance) from the measured observables.
     """
     N = H.num_qubits
 
-    if noisy:
-        device_backend = FakeSherbrooke()
-        coupling_map = device_backend.coupling_map
-        noise_model = NoiseModel.from_backend(device_backend)
-        basis_gates = noise_model.basis_gates
-        estimator = Estimator(options={
-                                "backend_options":{"noise_model": noise_model},
-                                "run_options":{"shots": shots}}
-                                )
-    else:
-        estimator = Estimator(options={"run_options":{"shots": shots}})
     if(ansatz_type == "TwoLocal"):
         ansatz_builder = TwoLocalAnsatz(N, (len(params)//N)//2)
     elif(ansatz_type == "ExcitationPreserving"):
         ansatz_builder = ExcitationPreservingAnsatz(N, (len(params)//N)//2)
     qc = ansatz_builder.Construct_Ansatz(init_circ, params, N)
-    result = estimator.run([(qc, H)]).result()
-    return result[0].data.evs, result[0].data.stds
+    result = _run_estimator(qc, H, shots, noisy)
+    return result.data.evs, result.data.stds
 
 
 def VarQRTE(
@@ -570,6 +534,7 @@ def VarQRTE(
     shots: int = 2**10,
     noisy: bool = False,
     ansatz_type: str = "TwoLocal",
+    svd_cutoff: float = 1e-2,
 ) -> List[npt.NDArray[np.float64]]:
     """The Variational Quantum Real Time Evolution (VarQRTE) algorithm.  This uses quantum circuits to measure
         the elements of two objects, the A_ij matrix and the C_i vector.
@@ -582,9 +547,13 @@ def VarQRTE(
         total_time (float, optional): A float to determine the total evolution time of the quantum system. Defaults to 1.0.
         timestep (float, optional): A float to determine the size of a single timestep. Defaults to 0.1.
         init_circ (QuantumCircuit, optional): A qiskit circuit constructing the initial state of the system.. Defaults to None.
-        shots (int, optional): Number of shots to be used to measure observables. Defaults to 2**10.
-        noisy (bool, optional): A boolean used to turn on and off the Fake-Sherbrooke qiskit noisy backend. Defaults to False.
+        shots (int, optional): Number of shots used to estimate each observable, as EstimatorV2
+            precision ``1/sqrt(shots)``. Defaults to 2**10.
+        noisy (bool, optional): If True, transpile each circuit onto FakeSherbrooke and simulate
+            with that device's noise model. Defaults to False.
         ansatz_type (str, optional): The type of ansatz to use. Defaults to "TwoLocal".
+        svd_cutoff (float, optional): Singular values of A below this value are discarded when
+            forming the truncated-SVD pseudoinverse. Defaults to 1e-2.
     Returns:
         numpy.array: An array containing all the parameter values of the ansatz throughout its time evolution.
             These values can be put into Construct_Ansatz, or anstaz_energy to obtain observables of the system.
@@ -622,14 +591,8 @@ def VarQRTE(
             noisy=noisy,
         )
 
-        # Approximately invert A using Truncated SVD
-        u, s, v = np.linalg.svd(A)
-        for j in range(len(s)):
-            if s[j] < 1e-2:
-                s[j] = 1e8
-        t = np.diag(s**-1)
-        A_inv = np.dot(v.transpose(), np.dot(t, u.transpose()))
-
+        # Invert A with a truncated SVD. Modes below svd_cutoff do not update theta.
+        A_inv = _truncated_svd_pinv(A, svd_cutoff)
         theta_dot = np.matmul(A_inv, C)
         my_params -= theta_dot * timestep
         all_params.append(np.copy(my_params))
@@ -646,6 +609,7 @@ def VarQITE(
     shots: int = 2**10,
     noisy: bool = False,
     ansatz_type: str = "TwoLocal",
+    svd_cutoff: float = 1e-2,
 ) -> List[npt.NDArray[np.float64]]:
     """The Variational Quantum Imaginary Time Evolution (VarQITE) algorithm.  This uses quantum circuits to measure
         the elements of two objects, the A_ij matrix and the C_i vector.
@@ -656,9 +620,13 @@ def VarQITE(
         total_time (float, optional): A float to determine the total evolution time of the quantum system. Defaults to 1.0.
         timestep (float, optional): A float to determine the size of a single timestep. Defaults to 0.1.
         init_circ (QuantumCircuit, optional): A qiskit circuit constructing the initial state of the system.. Defaults to None.
-        shots (int, optional): Number of shots to be used to measure observables. Defaults to 2**10.
-        noisy (bool, optional): A boolean used to turn on and off the Fake-Sherbrooke qiskit noisy backend. Defaults to False.
+        shots (int, optional): Number of shots used to estimate each observable, as EstimatorV2
+            precision ``1/sqrt(shots)``. Defaults to 2**10.
+        noisy (bool, optional): If True, transpile each circuit onto FakeSherbrooke and simulate
+            with that device's noise model. Defaults to False.
         ansatz_type (str, optional): The type of ansatz to use. Defaults to "TwoLocal".
+        svd_cutoff (float, optional): Singular values of A below this value are discarded when
+            forming the truncated-SVD pseudoinverse. Defaults to 1e-2.
     Returns:
         numpy.array: An array containing all the parameter values of the ansatz throughout its time evolution.
             These values can be put into Construct_Ansatz, or anstaz_energy to obtain observables of the system.
@@ -700,14 +668,8 @@ def VarQITE(
             )
         )
 
-        # Approximately invert A using Truncated SVD
-        u, s, v = np.linalg.svd(A)
-        for j in range(len(s)):
-            if s[j] < 1e-2:
-                s[j] = 1e7
-        t = np.diag(s**-1)
-        A_inv = np.dot(v.transpose(), np.dot(t, u.transpose()))
-
+        # Invert A with a truncated SVD. Modes below svd_cutoff do not update theta.
+        A_inv = _truncated_svd_pinv(A, svd_cutoff)
         theta_dot = np.matmul(A_inv, C)
 
         my_params += theta_dot * timestep
