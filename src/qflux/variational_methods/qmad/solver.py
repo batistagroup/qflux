@@ -23,6 +23,7 @@ SOFTWARE.
 '''
 
 import numpy as np
+import warnings
 from itertools import combinations, product
 from scipy.linalg import expm
 from scipy.integrate import solve_ivp
@@ -52,10 +53,12 @@ def update_theta(ansatz, dtheta, dt):
 
 def update_theta_rk45(ansatz, dtheta, dt):
     """
-    Update theta parameters using RK45 (Runge-Kutta 4/5) integration.
-    
-    Solves the ODE: dtheta/dt = dtheta from t=0 to t=dt using adaptive RK45 method.
-    This provides higher-order accuracy compared to simple Euler method.
+    Legacy RK45 integration of a frozen parameter velocity.
+
+    This helper does not reevaluate the variational equations at RK stages.
+    For a constant velocity it is equivalent to an Euler parameter update,
+    up to integration roundoff. Use method="rk4" in solve_avq_vect for the
+    stage-recomputed integrator.
 
     Parameters
     ----------
@@ -142,6 +145,34 @@ def lin_solve(m, v, lamb=1e-4):
         xlamb = np.linalg.lstsq(m, v, rcond=None)[0]
     return xlamb, 2 * v.T @ xlamb - xlamb.T @ m @ xlamb
 
+
+def _solve_with_stats(m, v, lamb, stats):
+    if stats is not None:
+        stats["linear_solve_calls"] += 1
+    if lamb == 1e-4:
+        # Retain the default call convention for existing instrumentation.
+        return lin_solve(m, v)
+    return lin_solve(m, v, lamb=lamb)
+
+
+def _update_theta_rk4(A, dtheta, He, Ha, dt, lamb, stats):
+    """RK4 with fixed operators and reevaluated stage states and velocities."""
+    theta0 = A.theta.copy()
+
+    def velocity(theta):
+        A.theta = theta
+        update_state(A)
+        derivatives = partial_theta(A)
+        m = build_m(A.state, derivatives)
+        v = build_v(A.state, derivatives, He, Ha)
+        return _solve_with_stats(m, v, lamb, stats)[0]
+
+    k1 = dtheta
+    k2 = velocity(theta0 + .5 * dt * k1)
+    k3 = velocity(theta0 + .5 * dt * k2)
+    k4 = velocity(theta0 + dt * k3)
+    A.theta = theta0 + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+
 def get_newest_A(A):
     return A.A[-1] if A.A else None
 
@@ -188,14 +219,26 @@ class AVQDSol:
         self.status = status
         self.norm = norm
 
-def one_step(A, He, Ha, dt, rk45=False):
+def one_step(A, He, Ha, dt, rk45=False, *, method=None, lamb=1e-4, _stats=None):
+    """Adapt once, then update parameters using Euler or stage-recomputed RK4.
+
+    The default Euler path and legacy rk45 flag retain their parameter-update
+    behavior. Operator selection uses the same regularization as the update.
+    RK4 keeps the selected operator list fixed within each time step.
+    """
+    if method not in (None, "euler", "rk4"):
+        raise ValueError("method must be None, 'euler', or 'rk4'")
+    if rk45 and method is not None:
+        raise ValueError("Use either the legacy rk45 flag or method, not both")
+    if not np.isfinite(dt) or dt <= 0 or not np.isfinite(lamb) or lamb <= 0:
+        raise ValueError("dt and lamb must be finite and positive")
 
     relrcut = A.relrcut
     psi_ = A.state
     dpsi_ = partial_theta(A)
     M = build_m(psi_, dpsi_)
     V = build_v(psi_, dpsi_, He, Ha)
-    dtheta, vmv = lin_solve(M, V)
+    dtheta, vmv = _solve_with_stats(M, V, lamb, _stats)
     vmvMax = vmv
     Mtmp = M
     Vtmp = V
@@ -218,7 +261,7 @@ def one_step(A, He, Ha, dt, rk45=False):
 
             Mop = update_m(M, dpsi_a, psi_, dpsi_)
             Vop = update_v(V, dpsi_a, psi_, He, Ha)
-            dthetaop, vmvOp = lin_solve(Mop, Vop)
+            dthetaop, vmvOp = _solve_with_stats(Mop, Vop, lamb, _stats)
             #print(f"before the if: vmvOp={vmvOp}, vmvMax={vmvMax}")
 
             if vmvOp > vmvMax:
@@ -245,7 +288,9 @@ def one_step(A, He, Ha, dt, rk45=False):
             dtheta = dthetatmp
             dpsi_.append(dpsi_aTmp)
 
-    if rk45:
+    if method == "rk4":
+        _update_theta_rk4(A, dtheta, He, Ha, dt, lamb, _stats)
+    elif rk45:
         update_theta_rk45(A, dtheta, dt)
     else:
         update_theta(A, dtheta, dt)
@@ -385,47 +430,82 @@ def solve_avq_trajectory(H, ansatz, tf, dt):
     pass
 
 # Driver for UAVQDS with vectorized ansatz
-def solve_avq_vect(H, A, tspan, dt, rk45=False):
+def solve_avq_vect(H, A, tspan, dt, rk45=False, *, method=None, lamb=1e-4):
+    """Evolve a vectorized density ansatz without normalizing its internal state.
+
+    Parameters
+    ----------
+    method : {None, "euler", "rk4"}, optional
+        None retains Euler unless the legacy rk45 flag is set. RK4 recomputes
+        the variational matrix/vector at every stage, with operators adapted
+        at the beginning of each step. Euler remains the default.
+    lamb : float, optional
+        Positive Tikhonov parameter used in both selection and stage solves:
+        (M.T @ M + lamb**2 I) dtheta = M.T @ V.
+
+    Notes
+    -----
+    Density reconstruction normalizes a copy, never the internal unitary
+    state. The fixed-step grid includes the endpoint when it lies on the
+    grid, and otherwise stops at the last full step. Result diagnostics add
+    internal_state_norm and linear_solve_calls. The input ansatz is reset
+    after propagation, including when propagation raises an exception.
+    """
+    if method not in (None, "euler", "rk4"):
+        raise ValueError("method must be None, 'euler', or 'rk4'")
+    if rk45 and method is not None:
+        raise ValueError("Use either the legacy rk45 flag or method, not both")
+    if not np.isfinite(dt) or dt <= 0 or not np.isfinite(lamb) or lamb <= 0:
+        raise ValueError("dt and lamb must be finite and positive")
+    if len(tspan) != 2 or not np.all(np.isfinite(tspan)) or tspan[1] < tspan[0]:
+        raise ValueError("tspan must contain finite start and end times in order")
+    if rk45:
+        warnings.warn("rk45=True integrates a frozen velocity; use method='rk4' "
+                      "for stage-recomputed variational integration.",
+                      FutureWarning, stacklevel=2)
 
     ref_init = A.ref.copy()
-    nqbit = A.nqbit
-    update_state(A)
-    t = tspan[0]
-    t_list = [t]
-    u_list = [A.state.reshape(2**nqbit, 2**nqbit)]
-    theta_list = [A.theta.copy()]
-    A_list = [[tag(a) for a in A.A]]
+    n = 2**A.nqbit
+    if A.state.size != n*n:
+        raise ValueError("solve_avq_vect requires a vectorized density ansatz")
+    ratio = (tspan[1] - tspan[0]) / dt
+    tolerance = 8 * np.finfo(float).eps * max(1., abs(ratio))
+    steps = int(np.floor(ratio + tolerance))
+    t_list = list(tspan[0] + dt * np.arange(steps + 1))
+    if steps and abs(t_list[-1] - tspan[1]) <= dt * tolerance:
+        t_list[-1] = tspan[1]
+    u_list, theta_list, A_list, internal_norms = [], [], [], []
     norm_list = [1.0]
+    stats = {"linear_solve_calls": 0}
 
-    Gamma = 0
-    while t + dt <= tspan[1]:
-        He = H.He
-        Ha = H.Ha
-        one_step(A, He, Ha, dt, rk45=rk45)
-        psi_ = A.state
-        Gamma += 2 * np.real(psi_.T.conj() @ Ha @ psi_) * dt
-        rho = psi_.reshape(2**nqbit, 2**nqbit)
-        rho /= np.trace(rho)
-        t += dt
-        t_list.append(t)
+    def record():
+        # reshape alone aliases A.state. Trace normalization is output-only.
+        rho = A.state.reshape(n, n).copy()
+        trace = np.trace(rho)
+        if not np.isfinite(trace) or abs(trace) < 1e-12:
+            raise FloatingPointError("Trace too small or nonfinite for density reconstruction")
+        rho /= trace
         u_list.append(rho)
         theta_list.append(A.theta.copy())
         A_list.append([tag(a) for a in A.A])
-        norm_list.append(np.exp(-Gamma))
+        internal_norms.append(float(np.linalg.norm(A.state)))
 
-        # Update reference state to current state for next iteration
-        # Resetting the reference state to the current state alters the algorithm
-        # by rebuilding the ansatz from scratch at each time step,
-        # which requires quantum tomography (measuring the entire density matrix
-        # at each time step).
-        # In the standard UAVQD algorithm, the ansatz is updated each time step
-        # by appending additional operators (gates) to the existing ansatz.
-        # The ansatz is not built from scratch each time step.
-        # Thus the following two lines should be commented out for the standard UAVQD.
-        #set_ref(A, psi_)
-        #reset(A)
+    try:
+        update_state(A)
+        record()
+        Gamma = 0
+        for _ in range(steps):
+            one_step(A, H.He, H.Ha, dt, rk45=rk45,
+                     method=method, lamb=lamb, _stats=stats)
+            psi_ = A.state
+            Gamma += 2 * np.real(psi_.T.conj() @ H.Ha @ psi_) * dt
+            norm_list.append(np.exp(-Gamma))
+            record()
+    finally:
+        set_ref(A, ref_init)
+        reset(A)
 
-    set_ref(A, ref_init)
-    reset(A)
-
-    return AVQDSol(t_list, u_list, theta_list, A_list, [], [], norm=norm_list)
+    result = AVQDSol(t_list, u_list, theta_list, A_list, [], [], norm=norm_list)
+    result.internal_state_norm = np.asarray(internal_norms)
+    result.linear_solve_calls = stats["linear_solve_calls"]
+    return result
