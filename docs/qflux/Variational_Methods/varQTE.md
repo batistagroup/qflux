@@ -13,14 +13,22 @@ Protocol for using VarQTE in practice:
 
 1. **Construct the problem Hamiltonian** as a `qiskit.SparsePauliOp` object
 2. **Construct the initial state** as a `qiskit.QuantumCircuit`
-3. **Run VarQITE or VarQRTE** with the desired hyperparameters (layers, total time, timestep)
+3. **Run VarQITE or VarQRTE** with the desired hyperparameters (`layers`, total time, timestep, `shots`, `noisy`, `svd_cutoff`, `ansatz_type`)
 4. **Obtain ansatz parameters** at each timestep
 5. **Measure observables**, either:
 
    * directly with the `ansatz_energy` function (for energy), or
    * by constructing the ansatz circuit with `Construct_Ansatz` (for custom observables).
 
-VarQITE and VarQRTE both employ a **TwoLocal ansatz**, returning the optimal parameter values at each timestep, which can then be analyzed to study system properties.
+`VarQITE` and `VarQRTE` return the ansatz parameters at each timestep. The default circuit is the two-local ansatz (`ansatz_type="TwoLocal"`). `ansatz_type="ExcitationPreserving"` selects the excitation-preserving ansatz.
+
+### Expectation values, device noise, and the linear solve
+
+Each element of $A_{ij}$ and $C_i$, and the energy from `ansatz_energy`, is estimated with Aer `EstimatorV2`. The `shots` argument is the shot budget. It is passed as the estimator precision $1/\sqrt{\mathrm{shots}}$, because `EstimatorV2` does not read a shot count from its run options. The default is $2^{10}$ for `VarQITE` and `VarQRTE`, and $2^{14}$ for `ansatz_energy`.
+
+`noisy=False` (the default) adds only that sampling noise around the statevector expectation. `noisy=True` transpiles each circuit onto FakeSherbrooke, maps the observable with the transpiler layout, and runs it with the FakeSherbrooke noise model. Gate errors in that model apply to the device basis, so this transpilation is what turns them on.
+
+The parameter update solves $A\dot\theta = C$ by a truncated SVD. Singular values of $A$ below `svd_cutoff` (default $10^{-2}$) are discarded and do not contribute to $\dot\theta$.
 
 ---
 
@@ -94,7 +102,7 @@ Therefore, one can evaluate the expectation values introduced by the $A_{ij}, C_
 
 For example, to determine the elements of the matrix $A_{ij}$, the dagger of the generator of parameter $i$ ($G_i^\dagger$) and the parameter of generator $j$ ($G_j$) must be measured using the same ancilla qubit.  This can be done by initializing the ancilla qubit to the $\left|{0}\right\rangle$ state, and performing a pair of not-gates on the ancilla qubits before and after measuring $G_i$ to measure $G_i^\dagger$, and subsequently measuring $G_i$ with a Hadamard test using the same ancilla.
 
-Reference implementations of this algorithm are used below, using QFlux to simulate the imaginary-time evolution spin-systems. The simulations apply the McLachlan variational principle through the `VarQRTE` function, demonstrating how variational techniques can efficiently capture quantum dynamics within shallow, noise-resilient circuits.
+Reference implementations of this algorithm are used below, using QFlux to simulate the imaginary-time evolution of spin systems. The simulations apply McLachlan’s variational principle through `VarQITE`. `shots`, `noisy`, and `svd_cutoff` are the arguments described above; the calls below keep their defaults.
 
 ---
 
@@ -205,9 +213,13 @@ $$
     C_i = - \Im\Bigg({\frac{\partial \left\langle\phi(\theta(t))\right|}{\partial\theta_i}} \mathcal{H}\left|{\phi(\theta(t))}\right\rangle\Bigg).
 $$
 
-Building upon the same framework as VarQITE, one can measure the $A_{ij}$ and $C_i$ matrices on a quantum computer, and use them to change the parameters $\theta(t+dt) = \theta(t)+\dot\theta \, dt$.
+Building upon the same framework as VarQITE, one can measure the $A_{ij}$ and $C_i$ matrices on a quantum computer and solve $A\dot\theta = C$. The real-time step is
 
-Within QFlux, `VarQRTE` reuses the same modular components while invoking `Measure_C` with `evolution_type="real"`. This structural parallel highlights how both real- and imaginary-time algorithms are implemented through identical circuit primitives.
+$$
+\theta(t+dt) = \theta(t) - \dot\theta\, dt.
+$$
+
+Within QFlux, `VarQRTE` reuses the same modular components while invoking `Measure_C` with `evolution_type="real"`. It takes the same `shots`, `noisy`, and `svd_cutoff` arguments as `VarQITE`.
 
 ---
 
