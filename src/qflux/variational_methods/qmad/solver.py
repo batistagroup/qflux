@@ -29,8 +29,11 @@ from scipy.linalg import expm
 from scipy.integrate import solve_ivp
 from numpy import kron
 from numpy.random import rand
-random_numbers = np.random.uniform(low=10000, high=99999)
-np.random.seed(int(random_numbers))
+
+#(AVS) To make the results reproducible, we can set the random seed
+#(AVS)random_numbers = np.random.uniform(low=10000, high=99999)
+#(AVS)np.random.seed(int(random_numbers))
+
 from .ansatz import *
 
 # Helper Functions for evolution
@@ -299,7 +302,10 @@ def one_step(A, He, Ha, dt, rk45=False, *, method=None, lamb=1e-4, _stats=None):
     update_state(A)
 
 
-def solve_avq_traj(H, A, tspan, dt, save_state=True, save_everystep=True):
+def solve_avq_traj(H, A, tspan, dt, save_state=True, save_everystep=True, seed=None):
+
+    if seed is not None:
+        np.random.seed(seed)
 
     # Store initial reference state for reinitialization
     ref_init = A.ref.copy()
@@ -411,9 +417,9 @@ def solve_avq_traj(H, A, tspan, dt, save_state=True, save_everystep=True):
     return AVQDSol(t_list, u_list, theta_list, A_list, jump_L_list, jump_t_list, status=0 if not break_flag else 1)
 
 # Function to evolve a single trajectory and collect results
-def solve_avq_trajectory(H, ansatz, tf, dt):
+def solve_avq_trajectory(H, ansatz, tf, dt, seed=None):
     # Solve for a single trajectory using solve_avq
-    res = solve_avq_traj(H, ansatz, [0, tf], dt, save_state=True, save_everystep=True)
+    res = solve_avq_traj(H, ansatz, [0, tf], dt, save_state=True, save_everystep=True, seed=seed)
 
     # Post-process the results to extract energy and populations
     tlist = res.t
