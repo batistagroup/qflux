@@ -95,6 +95,18 @@ nav: # Note: All paths must be relative to the docs dir
     - Introduction to TT-TFD: 'qflux/GQME/What_is_TTTFD.md'
     - GQME for Spin-Boson model: 'qflux/GQME/spin_boson_GQME.md'
     - Quantum Algorithm for GQME: 'qflux/GQME/quantum_GQME_dilation.md'
+  - Qumodes:
+      - Overview: qflux/Qumodes/index.md
+      - Anatomy of a Qumode Simulation: qflux/Qumodes/basics.md
+      - States, Gates and Wigner Functions: qflux/Qumodes/states_gates.md
+      - Vibronic Coupling: qflux/Qumodes/vibronic.md
+      - Bose-Hubbard Dimer: qflux/Qumodes/bose_hubbard.md
+      - Photon Loss and Open Dynamics: qflux/Qumodes/open_qumodes.md
+      - Variational Optimization: qflux/Qumodes/variational.md
+      - State Preparation and Gate Synthesis: qflux/Qumodes/synthesis.md
+      - The Carrier-Sideband Ansatz: qflux/Qumodes/sideband.md
+      - Electronic-Structure VQE: qflux/Qumodes/electronic_structure.md
+      - Source Code: qflux/Qumodes/qumode_api.md
 extra:
   analytics:
     provider: plausible
