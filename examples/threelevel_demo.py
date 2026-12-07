@@ -2,7 +2,7 @@
 import sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from qflux_qumode import Qumode, ThreeLevelDevice
+from qflux.qumode import Qumode, ThreeLevelDevice
 
 dev = ThreeLevelDevice.nominal()
 q = Qumode(10)

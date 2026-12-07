@@ -1,4 +1,4 @@
-"""qflux_qumode - qumode (continuous-variable) and hybrid qubit-qumode simulation tools for QFlux.
+"""qflux.qumode - qumode (continuous-variable) and hybrid qubit-qumode simulation tools for QFlux.
 
 Main entry point: :class:`Qumode`.  Everything is implemented with NumPy/SciPy; Strawberry Fields (circuit export) and PyTorch
 (Adam training of the two-level sideband ansatz) are optional.  The three-level sideband ansatz

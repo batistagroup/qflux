@@ -2,7 +2,7 @@ import sys, os
 import numpy as np
 import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from qflux_qumode import Qumode, QumodeCircuit, SidebandAnsatz, analysis
+from qflux.qumode import Qumode, QumodeCircuit, SidebandAnsatz, analysis
 
 VIB = dict(omega1=0.5, omega2=0.65, lam=0.12, kappa1=0.08, kappa2=-0.04)
 

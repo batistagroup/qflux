@@ -234,7 +234,7 @@ class Qumode:
         return SidebandAnsatz(self.cutoff, kpi)
 
     def sideband3_ansatz(self, device=None):
-        """The three-level (g, e, f) transmon sideband ansatz for this cutoff (= control dimension); see :mod:`qflux_qumode.threelevel`.
+        """The three-level (g, e, f) transmon sideband ansatz for this cutoff (= control dimension); see :mod:`qflux.qumode.threelevel`.
         ``device`` is a :class:`ThreeLevelDevice` (default: the manuscript's nominal calibration)."""
         return ThreeLevelSidebandAnsatz(self.cutoff, device)
 

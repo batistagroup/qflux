@@ -2,7 +2,7 @@ import sys, os
 import numpy as np
 import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from qflux_qumode import Qumode, SidebandAnsatz, ThreeLevelDevice, ThreeLevelSidebandAnsatz, make_ansatz
+from qflux.qumode import Qumode, SidebandAnsatz, ThreeLevelDevice, ThreeLevelSidebandAnsatz, make_ansatz
 
 
 def _fd(f, x, h=1e-6):

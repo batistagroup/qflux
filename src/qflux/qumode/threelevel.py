@@ -1,6 +1,6 @@
 """Three-level (g, e, f) transmon + oscillator sideband ansatz.
 
-This extends the two-level carrier/sideband ansatz of :mod:`qflux_qumode.ansatz` to the device model of
+This extends the two-level carrier/sideband ansatz of :mod:`qflux.qumode.ansatz` to the device model of
 
     "Binary Quantum Classification with a Sideband Ansatz":
 

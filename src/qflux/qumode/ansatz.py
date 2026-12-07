@@ -3,7 +3,7 @@
 * ``ECDRotationAnsatz``  - blocks ECD(beta) [R(theta, phi) (x) 1] on qubit (x) qumode (4 parameters per block).
 * ``SNAPDisplacementAnsatz`` - blocks SNAP(theta) D(alpha) on the qumode (L + 1 parameters per block).
 * ``SidebandAnsatz`` - carrier and sideband pulses with the closing sideband angle (3 parameters per block).
-* ``ThreeLevelSidebandAnsatz`` (``'sideband3'``, in :mod:`qflux_qumode.threelevel`) - the same idea on a three-level (g, e, f) transmon with
+* ``ThreeLevelSidebandAnsatz`` (``'sideband3'``, in :mod:`qflux.qumode.threelevel`) - the same idea on a three-level (g, e, f) transmon with
   dispersive shifts, Stark shifts and a detuned sideband (4 parameters per block).
 
 The qubit-ground block <0,n|U|0,m> of the circuit (an L x L matrix) is what is compared with a target.
