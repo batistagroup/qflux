@@ -21,7 +21,7 @@ def cite(save_file=False, save_dir=None):
                          title   = {{QFlux}: Quantum Circuit Implementations of Molecular Dynamics. Part {II} - Closed Quantum Systems}, 
                          author  = {Cabral, Delmar G A and Allen, Brandon C and Cianci, Cameron and Soudackov, Alexander V and Dan, Xiaohan and Vu, Nam P and Dutta, Rishab and Kais, Sabre and Geva, Eitan and Batista, Victor S}, 
                          journal = {{ChemRxiv}}, 
-                         doi     = {10.26434/chemrxiv.10001766/v1}
+                         doi     = {10.26434/chemrxiv.10001766/v2}
                         }
 
                 @article{qflux.2026_3, 
