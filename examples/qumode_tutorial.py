@@ -4,7 +4,8 @@ Run:  python examples/qumode_tutorial.py      (add --plots to show the figures)
 """
 import sys, os
 import numpy as np
-from qflux.qumode import Qumode
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from qflux_qumode import Qumode
 
 PLOTS = '--plots' in sys.argv
 if PLOTS:

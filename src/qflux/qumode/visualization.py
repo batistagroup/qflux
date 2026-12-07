@@ -91,6 +91,11 @@ def plot_synthesis(result, wigner_lim=4):
             im = ax[3].imshow(th, aspect='auto', cmap='twilight', vmin=0, vmax=2 * np.pi, extent=[0.5, L - 0.5, result.depth + 0.5, 0.5])
             ax[3].set_xlabel('Fock level n'); ax[3].set_ylabel('block'); ax[3].set_title(r'SNAP phases $\theta_n$')
             fig.colorbar(im, ax=ax[3], fraction=0.046, pad=0.04)
+        elif A.name == 'sideband3':
+            pops = A.populations_by_level(A.layer_states(result.params, result.depth))
+            for j, lab in enumerate('gef'): ax[3].plot(pops[:, j], 'o-', ms=4, label=f'transmon in {lab}')
+            ax[3].set_xlabel('blocks applied'); ax[3].set_ylabel('population'); ax[3].legend(fontsize=8)
+            ax[3].set_title(f'transmon populations ({A.duration(result.params, result.depth):.2f} us)')
         else:
             ax[3].axis('off')
     else:
@@ -146,16 +151,29 @@ def plot_sideband_circuit(result):
     plt.tight_layout()
     return fig
 
-def plot_state_comparison(result, nmax=None):
-    """Bar plot of the Fock populations of the target state and of the state prepared by a state-preparation ``SynthesisResult``."""
+
+def plot_sideband3_circuit(result):
+    """Trained controls, transmon populations and closure diagnostics of a three-level sideband synthesis result
+    (``ansatz='sideband3'``): loss history; the angles theta_q, phi_q, phi_SB per block; the detuning delta_SB per block;
+    and, for a state, the transmon populations after every block (for a unitary, the singular values of the qubit-ground block)."""
     plt = _plt()
-    L = result.cutoff
-    nmax = nmax or L
-    tgt, out = np.abs(result.target) ** 2, np.abs(result.prepared_state()) ** 2
-    fig, ax = plt.subplots(figsize=(6, 3.6))
-    n = np.arange(nmax); w = 0.4
-    ax.bar(n - w / 2, tgt[:nmax], w, label='target'); ax.bar(n + w / 2, out[:nmax], w, label='prepared')
-    ax.set_xlabel('Fock number n'); ax.set_ylabel(r'$|c_n|^2$'); ax.set_xticks(n); ax.legend()
-    ax.set_title(f"{result.ansatz.name}, {result.depth} blocks (F = {result.fidelity:.6f})")
+    A, d = result.ansatz, result.depth
+    c = A.controls(result.params, d)
+    fig, ax = plt.subplots(1, 4, figsize=(17, 3.8))
+    ax[0].semilogy(result.history); ax[0].set_xlabel('iteration'); ax[0].set_ylabel('loss')
+    ax[0].set_title(f'{d} blocks, {result.n_params} controls, F = {result.fidelity:.5f}')
+    for k, name in enumerate([r'$\theta_q$', r'$\varphi_q$', r'$\varphi_{SB}$']):
+        ax[1].plot(c[:, k] % (2 * np.pi), 'o-', ms=3, lw=0.6, label=name)
+    ax[1].legend(fontsize=8); ax[1].set_xlabel('block'); ax[1].set_ylabel(r'angle (rad, mod $2\pi$)'); ax[1].set_title('carrier / sideband angles')
+    ax[2].bar(range(d), c[:, 3]); ax[2].set_xlabel('block'); ax[2].set_ylabel(r'$\delta_{SB}$ (MHz)')
+    ax[2].set_title(f'sideband detunings; closure error {A.closure_error(result.params, d):.1e}')
+    if result.kind == 'state':
+        pops = A.populations_by_level(A.layer_states(result.params, d))
+        for j, lab in enumerate('gef'): ax[3].plot(pops[:, j], 'o-', ms=4, label=f'transmon in {lab}')
+        ax[3].set_xlabel('blocks applied'); ax[3].set_ylabel('population'); ax[3].legend(fontsize=8)
+        ax[3].set_title(f'duration {A.duration(result.params, d):.2f} us')
+    else:
+        ax[3].bar(range(result.cutoff), np.linalg.svd(result.block(), compute_uv=False)); ax[3].set_ylim(0, 1.1)
+        ax[3].set_title(f'singular values of the qubit-ground block ({A.duration(result.params, d):.2f} us)')
     plt.tight_layout()
     return fig

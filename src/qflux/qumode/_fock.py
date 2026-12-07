@@ -1,7 +1,8 @@
 """Low-level Fock-space matrices (NumPy/SciPy only).
 
-The exact matrix elements of every gate are computed on a Fock space enlarged by ``pad`` levels and then truncated to
-``cutoff`` levels (``pad=0`` gives the "hard truncation" exp(truncated generator) instead).
+Gate matrices follow the convention of the Strawberry Fields Fock backend: the exact matrix elements of the
+gate are computed on a Fock space enlarged by ``pad`` levels and then truncated to ``cutoff`` levels
+(``pad=0`` gives the "hard truncation" exp(truncated generator) instead).
 """
 from functools import lru_cache
 import numpy as np

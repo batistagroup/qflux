@@ -18,7 +18,7 @@ class Gate:
 class QumodeCircuit:
     """A list of native gates on ``n_modes`` modes truncated at ``cutoff`` Fock levels.
 
-    Gate conventions: D(alpha) = exp(alpha a^dag - alpha^* a); S(z) = exp[(z^* a^2 - z a^dag^2)/2];
+    Gate conventions (Strawberry Fields): D(alpha) = exp(alpha a^dag - alpha^* a); S(z) = exp[(z^* a^2 - z a^dag^2)/2];
     R(phi) = exp(i phi n); K(kappa) = exp(i kappa n^2); BS(theta, phi) = exp[theta(e^{i phi} a1 a2^dag - e^{-i phi} a1^dag a2)];
     V(gamma) = exp(-i gamma x^3) with x = sqrt(hbar/2)(a + a^dag); LOSS(eta) = pure-loss channel with transmissivity eta.
     Circuits containing LOSS gates are non-unitary and must be run on density matrices.
@@ -26,7 +26,7 @@ class QumodeCircuit:
 
     def __init__(self, n_modes, cutoff, hbar=2.0, pad=None):
         self.n_modes, self.cutoff, self.hbar = n_modes, cutoff, hbar
-        self.pad = pad          # None -> 20 extra levels for single-mode gates and 8 for beamsplitters (exact matrix elements); 0 -> hard truncation
+        self.pad = pad          # None -> 20 levels for single-mode gates, 8 for beamsplitters (Strawberry Fields-like exact elements)
         self.gates = []
 
     # ------------------------------------------------------------------ construction
@@ -108,3 +108,22 @@ class QumodeCircuit:
         D = self.cutoff ** self.n_modes
         cols = [self.run(np.eye(D)[:, j]).reshape(-1) for j in range(D)]
         return np.array(cols).T
+
+    # ------------------------------------------------------------------ interoperability
+    def to_strawberryfields(self, ket=None):
+        """Return a Strawberry Fields Program with the same gates (requires strawberryfields)."""
+        import strawberryfields as sf
+        prog = sf.Program(self.n_modes)
+        ops = sf.ops
+        with prog.context as q:
+            if ket is not None:
+                ops.Ket(np.asarray(ket).reshape((self.cutoff,) * self.n_modes)) | tuple(q) if self.n_modes > 1 else ops.Ket(np.asarray(ket)) | q
+            for g in self.gates:
+                if g.name == 'D': ops.Dgate(*g.params) | q[g.modes[0]]
+                elif g.name == 'S': ops.Sgate(*g.params) | q[g.modes[0]]
+                elif g.name == 'R': ops.Rgate(g.params[0]) | q[g.modes[0]]
+                elif g.name == 'K': ops.Kgate(g.params[0]) | q[g.modes[0]]
+                elif g.name == 'V': ops.Vgate(-3 * self.hbar * g.params[0]) | q[g.modes[0]]      # SF: V(g) = exp(i g x^3 / (3 hbar))
+                elif g.name == 'BS': ops.BSgate(*g.params) | (q[g.modes[0]], q[g.modes[1]])
+                elif g.name == 'LOSS': ops.LossChannel(g.params[0]) | q[g.modes[0]]
+        return prog
