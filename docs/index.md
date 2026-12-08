@@ -83,8 +83,7 @@ We also have companion notebooks for the pre-print manuscripts available:
 ## Questions, Issues, and Feature Requests
 
 This package and its accompanying documentation are part of an actively maintained research software project.
-If you encounter unexpected behavior, identify a reproducible bug, or have questions not addressed in the documentation, please open a new issue using the [issue template](ISSUE_TEMPLATE.md). 
-We also welcome suggestions for new features or improvements that could enhance the functionality, usability, or scientific scope of the codebase.
+If you encounter unexpected behavior, identify a reproducible bug, or have questions not addressed in the documentation, please open a new issue using the [issue templates](https://github.com/batistagroup/qflux/issues/new/choose). We also welcome suggestions for new features or improvements that could enhance the functionality, usability, or scientific scope of the codebase.
 
 ## Development Setup
 

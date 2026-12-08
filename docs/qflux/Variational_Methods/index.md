@@ -21,4 +21,5 @@ The third example takes things one step further and applies the AVQD protocol in
 - [Example: Variational Quantum Time Evolution](varQTE.md)
 - [Example: Unrestricted Adaptive Variational Quantum Dynamics in an Amplitude Damping Channel](Vectorized_Adaptive.md)
 - [Example: Stochastic Schrodinger Equation for Open Systems](trajectory_FMO.md)
+- [API Documentation](var_api.md)
 

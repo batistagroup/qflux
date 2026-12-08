@@ -89,12 +89,14 @@ nav: # Note: All paths must be relative to the docs dir
     - VarQTE Demo: 'qflux/Variational_Methods/varQTE.md'
     - UAVQD for Open Systems: 'qflux/Variational_Methods/Vectorized_Adaptive.md'
     - SSE for Open Systems: 'qflux/Variational_Methods/trajectory_FMO.md'
+    - Source Code: 'qflux/Variational_Methods/var_api.md'
   - GQME: 
     - 'qflux/GQME/index.md'
     - Introduction to GQME: 'qflux/GQME/What_is_GQME.md'
     - Introduction to TT-TFD: 'qflux/GQME/What_is_TTTFD.md'
     - GQME for Spin-Boson model: 'qflux/GQME/spin_boson_GQME.md'
     - Quantum Algorithm for GQME: 'qflux/GQME/quantum_GQME_dilation.md'
+    - Source Code: 'qflux/GQME/gqme_api.md'
   - Qumodes:
       - Overview: qflux/Qumodes/index.md
       - Anatomy of a Qumode Simulation: qflux/Qumodes/basics.md

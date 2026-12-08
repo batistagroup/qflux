@@ -13,3 +13,8 @@
         - QubitDynamicsOS
         - DVR_grid
 
+::: qflux.open_systems.quantum_simulation.gen_Kraus_list
+    options:
+      show_root_heading: true
+
+

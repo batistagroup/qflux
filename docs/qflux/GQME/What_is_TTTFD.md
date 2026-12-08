@@ -85,7 +85,7 @@ XI = 0.1
 OMEGA_C = 2
 ```
 
-which are defined in [`qflux.GQME.params`](params.py).
+which are defined in `qflux.GQME.params`.
 
 ## TT-TFD for spin-boson model
 

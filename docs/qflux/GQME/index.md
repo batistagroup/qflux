@@ -24,3 +24,4 @@ Our documentation includes the following sections:
 - [Introduction to TT-TFD](What_is_TTTFD.md)
 - [GQME for Spin-Boson model](spin_boson_GQME.md)
 - [Quantum Algorithms of GQME](quantum_GQME_dilation.md)
+- [API Documentation](gqme_api.md)
