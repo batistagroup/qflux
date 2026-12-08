@@ -3,10 +3,9 @@ from math import factorial
 import numpy as np
 import scipy.linalg as sla
 
-from . import analysis, models, visualization
+from . import analysis, chemistry, models, visualization, vqe as _vqe
 from ._fock import destroy
 from .ansatz import SidebandAnsatz, make_ansatz
-from .threelevel import ThreeLevelDevice, ThreeLevelSidebandAnsatz
 from .circuit import QumodeCircuit
 from .hamiltonian import BosonicHamiltonian
 from .synthesis import SynthesisResult, synthesize_state, synthesize_unitary, variational_optimize
@@ -16,7 +15,7 @@ class Qumode:
     """A system of ``n_modes`` bosonic modes, each truncated at ``cutoff`` Fock levels (Hilbert-space dimension ``cutoff**n_modes``).
 
     States are NumPy arrays of shape ``(cutoff,)*n_modes`` (kets) or ``(cutoff,)*2*n_modes`` (density matrices, ket axes first).
-    Conventions follow Strawberry Fields: ``hbar = 2`` by default, so the position is ``x = a + a^dagger``.
+    The default convention is ``hbar = 2``, so that the position is ``x = a + a^dagger``.
 
     The class gathers
       * operators, states and native gates (``circuit``),
@@ -24,7 +23,7 @@ class Qumode:
         open-system (photon-loss) examples,
       * observables (populations, photon numbers, entanglement, energies, Wigner function),
       * variational optimization (coherent-state fit, Hong-Ou-Mandel) and state preparation / unitary synthesis with the
-        ECD+rotation, SNAP+displacement, carrier+sideband (two-level) and three-level sideband ansatzes,
+        ECD+rotation, SNAP+displacement and carrier+sideband ansatzes,
       * plotting helpers.
 
     Parameters
@@ -33,7 +32,7 @@ class Qumode:
     n_modes : int          Number of modes.
     hbar : float           Convention of the quadratures, x = sqrt(hbar/2)(a + a^dagger).
     pad : int or None      Extra Fock levels used to compute gate matrix elements before truncation (None: 20 for
-                           single-mode gates, 8 for beamsplitters, as in the Strawberry Fields Fock backend; 0: hard truncation).
+                           single-mode gates, 8 for beamsplitters; 0: hard truncation).
     """
 
     def __init__(self, cutoff=10, n_modes=1, hbar=2.0, pad=None):
@@ -220,23 +219,16 @@ class Qumode:
 
     # ================================================================== state preparation and unitary synthesis
     def synthesize_state(self, target, ansatz='ecd-rot', depth=8, **kwargs):
-        """Prepare a target single-mode state from the vacuum with an ansatz ('ecd-rot', 'snap-disp', 'sideband', 'sideband3')
-        of ``depth`` blocks.  For 'sideband3' pass ``device=ThreeLevelDevice(...)`` to change the calibration."""
+        """Prepare a target single-mode state from the vacuum with an ansatz ('ecd-rot', 'snap-disp') of ``depth`` blocks."""
         return synthesize_state(target, ansatz, depth, **kwargs)
 
     def synthesize_unitary(self, target, ansatz='snap-disp', depth=8, **kwargs):
-        """Synthesize an L x L target unitary ('ecd-rot', 'snap-disp', 'sideband' (method='adam' for PyTorch training), or the
-        three-level 'sideband3')."""
+        """Synthesize an L x L target unitary ('ecd-rot', 'snap-disp', or 'sideband' with method='adam' for PyTorch training)."""
         return synthesize_unitary(target, ansatz, depth, **kwargs)
 
     def sideband_ansatz(self, kpi=2 * np.pi):
         """The carrier+sideband ansatz with sideband angle kpi/sqrt(cutoff) (closing angle by default)."""
         return SidebandAnsatz(self.cutoff, kpi)
-
-    def sideband3_ansatz(self, device=None):
-        """The three-level (g, e, f) transmon sideband ansatz for this cutoff (= control dimension); see :mod:`qflux.qumode.threelevel`.
-        ``device`` is a :class:`ThreeLevelDevice` (default: the manuscript's nominal calibration)."""
-        return ThreeLevelSidebandAnsatz(self.cutoff, device)
 
     # ---------------------------------------------------------------- target gates
     def cubic_phase_gate(self, gamma):
@@ -262,6 +254,31 @@ class Qumode:
         """Cyclic shift |n> -> |n+1 mod L>."""
         return np.roll(np.eye(L), 1, axis=0)
 
+    # ================================================================== electronic-structure VQE (qubit -> qumode mapping)
+    @staticmethod
+    def h2_hamiltonian(distance_angstrom):
+        """STO-3G H2 four-qubit Hamiltonian (dict: matrix, Pauli decomposition, e_nuc, e_hf, e_fci); see ``chemistry.h2_hamiltonian``."""
+        return chemistry.h2_hamiltonian(distance_angstrom)
+
+    def pauli_library(self, words, ansatz='snap-disp', depth=16):
+        """A ``PauliLibrary`` for the Pauli words (strings over IXYZ) on a qumode whose cutoff is 2**len(word); call ``.compile()`` to synthesize."""
+        lib = _vqe.PauliLibrary(words, ansatz, depth)
+        if lib.cutoff != self.cutoff: raise ValueError("the cutoff of the Qumode must be 2**(number of qubits)")
+        return lib
+
+    def qumode_hamiltonian(self, pauli, library=None):
+        """Map a Pauli decomposition {word: coefficient} to a ``QumodeHamiltonian`` (optionally with a compiled library)."""
+        return _vqe.QumodeHamiltonian.from_pauli(pauli, library)
+
+    def vqe(self, hamiltonian, ansatz='snap-disp', depth=4, **kwargs):
+        """Variational quantum eigensolver with a qumode trial state (ECD+R or SNAP+D) and exact gradients; see ``vqe.vqe``."""
+        return _vqe.vqe(hamiltonian, ansatz, depth, **kwargs)
+
+    @staticmethod
+    def scan_h2(distances, ansatz='snap-disp', depth=4, **kwargs):
+        """H2 potential-energy curve with qumode VQE (warm-started along the curve); see ``vqe.scan_h2``."""
+        return _vqe.scan_h2(distances, ansatz, depth, **kwargs)
+
     # ================================================================== plotting
     def plot_wigner(self, state, mode=0, **kw):
         s = np.asarray(state, complex)
@@ -272,7 +289,7 @@ class Qumode:
     plot_populations = staticmethod(visualization.plot_populations)
     plot_trotter_convergence = staticmethod(visualization.plot_trotter_convergence)
     plot_synthesis = staticmethod(visualization.plot_synthesis)
+    plot_state_comparison = staticmethod(visualization.plot_state_comparison)
     compare_synthesis = staticmethod(visualization.compare_synthesis)
     plot_leakage = staticmethod(visualization.plot_leakage)
     plot_sideband_circuit = staticmethod(visualization.plot_sideband_circuit)
-    plot_sideband3_circuit = staticmethod(visualization.plot_sideband3_circuit)

@@ -3,8 +3,6 @@
 * ``ECDRotationAnsatz``  - blocks ECD(beta) [R(theta, phi) (x) 1] on qubit (x) qumode (4 parameters per block).
 * ``SNAPDisplacementAnsatz`` - blocks SNAP(theta) D(alpha) on the qumode (L + 1 parameters per block).
 * ``SidebandAnsatz`` - carrier and sideband pulses with the closing sideband angle (3 parameters per block).
-* ``ThreeLevelSidebandAnsatz`` (``'sideband3'``, in :mod:`qflux.qumode.threelevel`) - the same idea on a three-level (g, e, f) transmon with
-  dispersive shifts, Stark shifts and a detuned sideband (4 parameters per block).
 
 The qubit-ground block <0,n|U|0,m> of the circuit (an L x L matrix) is what is compared with a target.
 """
@@ -73,6 +71,38 @@ class ECDRotationAnsatz(Ansatz):
         x[0::4] = rng.normal(0, 0.5, depth); x[1::4] = rng.normal(0, 0.5, depth)
         return x
 
+    # ---- block interface used by the exact gradients (see gradients.py)
+    @property
+    def dim(self): return 2 * self.cutoff
+
+    def block_slice(self, j): return slice(4 * j, 4 * j + 4)
+    def block_params(self, x, j): return np.asarray(x)[4 * j:4 * j + 4]
+
+    def block(self, xb):
+        br, bi, th, ph = xb
+        return self.ecd(br + 1j * bi) @ np.kron(self.rotation(th, ph), np.eye(self.cutoff))
+
+    def block_trace_grad(self, xb, M):
+        from .gradients import frechet_expm_derivs
+        L = self.cutoff
+        br, bi, th, ph = xb
+        a = destroy(L); ad = a.conj().T
+        al = (br + 1j * bi) / 2
+        A = al * ad - np.conj(al) * a
+        _, (dDr, dDi) = frechet_expm_derivs(A, [0.5 * (ad - a), 0.5j * (ad + a)])
+        Dp = sla.expm(A)
+        Z = np.zeros((L, L), dtype=complex)
+        E = np.block([[Z, Dp], [Dp.conj().T, Z]])
+        dE = [np.block([[Z, d], [d.conj().T, Z]]) for d in (dDr, dDi)]
+        I = np.eye(L)
+        n_ = np.cos(ph) * _X + np.sin(ph) * _Y
+        dn = -np.sin(ph) * _X + np.cos(ph) * _Y
+        Rm = np.cos(th / 2) * np.eye(2) - 1j * np.sin(th / 2) * n_
+        dR = [-0.5 * np.sin(th / 2) * np.eye(2) - 0.5j * np.cos(th / 2) * n_, -1j * np.sin(th / 2) * dn]
+        K = np.kron(Rm, I)
+        out = [np.sum(M * (d @ K).T) for d in dE] + [np.sum(M * (E @ np.kron(d, I)).T) for d in dR]
+        return np.array(out)
+
     def amplitudes(self, x, depth):
         """The ECD amplitudes beta_j."""
         x = np.asarray(x)
@@ -108,6 +138,32 @@ class SNAPDisplacementAnsatz(Ansatz):
         idx = np.concatenate([np.arange(L - 1, (L + 1) * depth, L + 1), np.arange(L, (L + 1) * depth, L + 1)])
         x[idx] = rng.normal(0, 0.5, len(idx))
         return x
+
+    # ---- block interface used by the exact gradients (see gradients.py)
+    @property
+    def dim(self): return self.cutoff
+
+    def block_slice(self, j): return slice((self.cutoff + 1) * j, (self.cutoff + 1) * (j + 1))
+    def block_params(self, x, j): return np.asarray(x)[(self.cutoff + 1) * j:(self.cutoff + 1) * (j + 1)]
+
+    def block(self, xb):
+        L = self.cutoff
+        theta = np.concatenate([[0.0], xb[:L - 1]])
+        return np.diag(np.exp(1j * theta)) @ _displace(xb[L - 1] + 1j * xb[L], L)
+
+    def block_trace_grad(self, xb, M):
+        from .gradients import frechet_expm_derivs
+        L = self.cutoff
+        a = destroy(L); ad = a.conj().T
+        al = xb[L - 1] + 1j * xb[L]
+        A = al * ad - np.conj(al) * a
+        D, (dDr, dDi) = frechet_expm_derivs(A, [ad - a, 1j * (ad + a)])
+        e = np.exp(1j * np.concatenate([[0.0], xb[:L - 1]]))
+        DM = D @ M
+        g_theta = 1j * e[1:] * np.diag(DM)[1:]                      # tr(M S' D) for the SNAP phases theta_1..theta_{L-1}
+        MS = M * e[None, :]                                          # M S
+        g_alpha = [np.sum(MS * dD.T) for dD in (dDr, dDi)]
+        return np.concatenate([g_theta, g_alpha])
 
     def phases(self, x, depth):
         """SNAP phases theta_n (blocks x L), with theta_0 = 0."""
@@ -186,6 +242,63 @@ class SidebandAnsatz(Ansatz):
     def initial_guess(self, depth, rng):
         return rng.uniform(0, 2 * np.pi, 3 * depth)
 
+
+    # ---------------------------------------------------------------------------- analytic cost and gradient (NumPy)
+    def _base(self):
+        """Phase-free sideband pulse at the closing angle restricted to the computational space, A = V_s(theta_s, 0)."""
+        if getattr(self, '_A', None) is None:
+            self._A = self.sideband(self.closing_angle, 0.0)
+        return self._A
+
+    def loss_and_grad(self, x, depth, V):
+        """Cost C = (1/L^2) sum |V_nm - U_nm|^2 of the qubit-ground block and its exact gradient with respect to the 3*depth angles.
+
+        Uses V_s(theta, phi) = P V_s(theta, 0) P^dagger with P = diag(exp(i phi q)), the carrier identity C = cos(t/2) + i sin(t/2) G(phi),
+        and prefix/suffix products of the blocks (reverse-mode differentiation), so the cost of a gradient is O(depth)."""
+        L = self.cutoff
+        D = 2 * L
+        x = np.asarray(x, float)
+        ct, cp, sp_ = x[:depth], x[depth:2 * depth], x[2 * depth:3 * depth]
+        qidx = np.concatenate([np.zeros(L), np.ones(L)])
+        Nq = np.diag(qidx).astype(complex)
+        Ad = self._base().conj().T                                     # A^dagger
+        eye = np.eye(D, dtype=complex)
+        I_L = np.eye(L)
+        def G(phi):                                                      # e^{i phi} |1><0| + e^{-i phi} |0><1|, (x) 1_L
+            return np.kron(np.array([[0, np.exp(-1j * phi)], [np.exp(1j * phi), 0]]), I_L)
+        def dG(phi):
+            return np.kron(np.array([[0, -1j * np.exp(-1j * phi)], [1j * np.exp(1j * phi), 0]]), I_L)
+        Sd, Cd, B, dB = [], [], [], []
+        for j in range(depth):
+            p = np.exp(1j * sp_[j] * qidx)
+            Sdj = (p[:, None] * Ad) * np.conj(p)[None, :]               # S^dagger(phi_s) = P A^dagger P^dagger
+            c, s_ = np.cos(ct[j] / 2), np.sin(ct[j] / 2)
+            g = G(cp[j])
+            Cdj = c * eye - 1j * s_ * g                                  # carrier^dagger
+            Bj = Sdj @ Cdj
+            dSd = 1j * (Nq @ Sdj - Sdj @ Nq)
+            dCd_t = -0.5 * s_ * eye - 0.5j * c * g
+            dCd_p = -1j * s_ * dG(cp[j])
+            B.append(Bj); dB.append((Sdj @ dCd_t, Sdj @ dCd_p, dSd @ Cdj))
+        # prefix R_j = B_{j-1}...B_1 and suffix T_j = B_d...B_{j+1}
+        R = [eye]
+        for j in range(depth): R.append(B[j] @ R[-1])
+        T = [None] * depth
+        acc = eye
+        for j in range(depth - 1, -1, -1):
+            T[j] = acc; acc = acc @ B[j]
+        U = R[depth]
+        W = np.zeros((D, D), dtype=complex)
+        W[:L, :L] = np.asarray(V, complex) - U[:L, :L]
+        f = float(np.sum(np.abs(W[:L, :L]) ** 2) / L ** 2)
+        Wh = W.conj().T
+        grad = np.zeros(3 * depth)
+        for j in range(depth):
+            Mj = R[j] @ Wh @ T[j]
+            for k in range(3):
+                grad[k * depth + j] = -2.0 / L ** 2 * np.real(np.sum(Mj * dB[j][k].T))
+        return f, grad
+
     # ---------------------------------------------------------------------------- PyTorch training (optional)
     def train_torch(self, target, depth, epochs=10000, lr=0.025, decay_steps=1000, decay_rate=0.5,
                     threshold=1e-12, threshold_diff=1e-10, seed=None, verbose=False):
@@ -240,15 +353,9 @@ ANSATZES = {'ecd-rot': ECDRotationAnsatz, 'ecd': ECDRotationAnsatz, 'snap-disp':
             'sideband': SidebandAnsatz}
 
 
-_THREE_LEVEL_NAMES = ('sideband3', 'sideband-3level', 'three-level', 'threelevel')
-
-
 def make_ansatz(ansatz, cutoff, **kwargs):
     if isinstance(ansatz, Ansatz): return ansatz
-    if ansatz in _THREE_LEVEL_NAMES:
-        from .threelevel import ThreeLevelSidebandAnsatz          # imported lazily: threelevel imports this module
-        return ThreeLevelSidebandAnsatz(cutoff, **kwargs)
     try:
         return ANSATZES[ansatz](cutoff, **kwargs)
     except KeyError:
-        raise ValueError(f"unknown ansatz {ansatz!r}; choose from {sorted(ANSATZES) + list(_THREE_LEVEL_NAMES)}") from None
+        raise ValueError(f"unknown ansatz {ansatz!r}; choose from {sorted(ANSATZES)}") from None

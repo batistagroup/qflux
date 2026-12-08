@@ -43,7 +43,7 @@ plt.tight_layout()
 `q.open_vibronic_circuit(..., loss1, loss2, t, steps)` is the vibronic Trotter layer followed by a loss channel on each mode, with loss rates `loss1` and `loss2`. We compare the dynamics with and without loss, following the density matrix along the trajectory.
 
 !!! warning "Choose a stable coupling"
-    The vibronic Hamiltonian is dynamically unstable when \( \lambda > \sqrt{\omega_{1}\omega_{2}} \approx 0.57 \) (see [Vibronic Coupling](vibronic.md)). Photon numbers then grow exponentially, a Fock cutoff of 8 keeps only about 30% of the norm after \( t=10 \) even without loss, and any comparison between the two runs is dominated by truncation. The example below uses \( \lambda = 0.2 \), for which the cutoff retains more than 99.8% of the norm. The last panel shows the retained norm so that you can check this for any parameters.
+    The vibronic Hamiltonian is dynamically unstable when \( \lambda > \sqrt{\omega_{1}\omega_{2}}/2 \approx 0.285 \) (see [Vibronic Coupling](vibronic.md)). Photon numbers then grow exponentially, a Fock cutoff of 8 keeps only about 30% of the norm after \( t=10 \) even without loss, and any comparison between the two runs is dominated by truncation. The example below uses \( \lambda = 0.2 \), for which the cutoff retains more than 99.8% of the norm. The last panel shows the retained norm so that you can check this for any parameters.
 
 ```python
 q8 = Qumode(cutoff=8, n_modes=2)

@@ -5,7 +5,7 @@ from .circuit import QumodeCircuit
 
 
 def vibronic_hamiltonian(omega1, omega2, lam, kappa1, kappa2, hbar=2.0):
-    """H = w1 n1 + w2 n2 + lam q1 q2 + k1 q1 + k2 q2 with q = a + a^dagger (the hbar = 2 position of Strawberry Fields)."""
+    """H = w1 n1 + w2 n2 + lam q1 q2 + k1 q1 + k2 q2 with q = a + a^dagger."""
     return BosonicHamiltonian(2, [(omega1, [('n', 0)]), (omega2, [('n', 1)]), (lam, [('q', 0), ('q', 1)]),
                                   (kappa1, [('q', 0)]), (kappa2, [('q', 1)])], hbar)
 

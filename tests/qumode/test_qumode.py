@@ -1,7 +1,6 @@
 import sys, os
 import numpy as np
 import pytest
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from qflux.qumode import Qumode, QumodeCircuit, SidebandAnsatz, analysis
 
 VIB = dict(omega1=0.5, omega2=0.65, lam=0.12, kappa1=0.08, kappa2=-0.04)
@@ -98,18 +97,28 @@ def test_sideband_torch_training():
     assert res.fidelity > 0.95
 
 
-def test_circuit_unitary_and_strawberryfields_export_with_stand_in():
+def test_circuit_unitary_matches_run():
     q = Qumode(6, 2)
     c = q.circuit().displace(0.2, 0.3, 0).squeeze(0.1, 0.4, 1).rotate(0.5, 0).kerr(0.05, 1).beamsplitter(0.3, 0.2)
-    U = c.unitary(); D = 36
-    assert U.shape == (D, D) and abs(np.linalg.norm(U[:, 0]) - 1) < 0.05
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import _fake_sf as fake                       # NumPy stand-in with the Strawberry Fields interface
-    import strawberryfields as sf
+    U = c.unitary()
     psi0 = q.vacuum(); psi0[1, 0] = 1; psi0 /= np.linalg.norm(psi0)
-    prog = c.to_strawberryfields(psi0)
-    out = sf.Engine('fock', backend_options={"cutoff_dim": 6}).run(prog).state.ket()
-    assert np.allclose(out, c.run(psi0), atol=1e-8)
+    assert U.shape == (36, 36) and np.allclose(U @ psi0.reshape(-1), c.run(psi0).reshape(-1), atol=1e-12)
+
+
+def test_sideband_exact_gradient():
+    sb = SidebandAnsatz(5); d = 7
+    x = sb.initial_guess(d, np.random.default_rng(1)); V = Qumode.qft_gate(5)
+    f, g = sb.loss_and_grad(x, d, V)
+    loss = lambda y: np.sum(np.abs(V - sb.ground_block(y, d)) ** 2) / 25
+    assert abs(f - loss(x)) < 1e-12
+    eps = 1e-6
+    fd = np.array([(loss(x + e) - loss(x - e)) / (2 * eps) for e in np.eye(3 * d) * eps])
+    assert np.abs(g - fd).max() < 1e-8
+
+
+def test_sideband_qft_exact_gradient_training():
+    res = Qumode(4).synthesize_unitary(Qumode.qft_gate(4), 'sideband', 16, budget=1500, method='L-BFGS-B', restarts=3, seed=0)
+    assert res.fidelity > 0.99 and res.ansatz.closure_error(res.params, res.depth) < 1e-10
 
 
 def test_plot_functions_smoke():
@@ -128,3 +137,74 @@ def test_plot_functions_smoke():
     q1.plot_synthesis(r1); q1.plot_synthesis(r2); q1.compare_synthesis([r1, r2])
     sb = q1.sideband_ansatz(); q1.plot_leakage(sb, n=50)
     plt.close('all')
+
+
+def test_exact_gradients_ecd_snap():
+    from qflux.qumode import gradients as G
+    from qflux.qumode.ansatz import ECDRotationAnsatz, SNAPDisplacementAnsatz
+    rng = np.random.default_rng(0); L = 4; d = 2
+    V = np.linalg.qr(rng.normal(size=(L, L)) + 1j * rng.normal(size=(L, L)))[0]
+    tgt = rng.normal(size=L) + 1j * rng.normal(size=L); tgt /= np.linalg.norm(tgt)
+    H = rng.normal(size=(L, L)) + 1j * rng.normal(size=(L, L)); H = H + H.conj().T
+    for A in (ECDRotationAnsatz(L), SNAPDisplacementAnsatz(L)):
+        x = A.initial_guess(d, rng)
+        for fun in (lambda y: G.unitary_loss_and_grad(A, y, d, V), lambda y: G.state_infidelity_and_grad(A, y, d, tgt), lambda y: G.energy_and_grad(A, y, d, H)):
+            f, g = fun(x)
+            fd = np.array([(fun(x + e)[0] - fun(x - e)[0]) / 2e-6 for e in np.eye(len(x)) * 1e-6])
+            assert np.abs(g - fd).max() < 1e-7
+
+
+def test_h2_hamiltonian_and_vqe():
+    from qflux.qumode import chemistry as ch
+    d = Qumode.h2_hamiltonian(0.7414)
+    assert abs(d['e_fci'] + 1.13727) < 2e-5 and abs(d['e_hf'] + 1.1167) < 2e-4 and len(d['pauli']) == 15
+    assert abs(d['e_min_full'] - d['e_fci']) < 1e-10
+    q = Qumode(16)
+    H = q.qumode_hamiltonian(d['pauli'])
+    for ans, depth, tol in (('snap-disp', 4, 1e-8), ('ecd-rot', 9, 1e-8)):
+        r = q.vqe(H, ans, depth, restarts=4, exact=d['e_fci'])
+        assert abs(r.energy - d['e_fci']) < tol
+
+
+def test_pauli_library_two_qubits_and_mapped_hamiltonian():
+    q = Qumode(4)
+    lib = q.pauli_library(['ZI', 'IZ', 'XX'], 'snap-disp', 6).compile(budget=3000, restarts=1)
+    assert max(lib.losses.values()) < 1e-6
+    H = q.qumode_hamiltonian({'II': 0.3, 'ZI': 0.5, 'IZ': -0.2, 'XX': 0.1}, lib)
+    assert np.abs(H.matrix(mapped=True) - H.matrix(mapped=False)).max() < 1e-2
+
+
+def test_linear_combination_decreases_loss():
+    from qflux.qumode import synthesize_linear_combination
+    from qflux.qumode import chemistry as ch
+    W = ch.pauli_matrix('ZI') + ch.pauli_matrix('IZ')
+    r = synthesize_linear_combination(W, terms=3, depth=4, budget=60, seed=0)
+    assert r['loss'] < r['history'][0]
+
+
+def test_sideband_state_preparation_exact_and_leak_free():
+    from qflux.qumode import sideband as sb
+    rng = np.random.default_rng(3)
+    for L in (2, 3, 4):
+        psi = rng.normal(size=2 * L) + 1j * rng.normal(size=2 * L); psi /= np.linalg.norm(psi)
+        pulses, phase, stages = sb.state_preparation_pulses(psi, L)
+        assert len(pulses) == 2 * L - 1
+        out = sb.sequence_unitary(pulses, L) @ sb.embed(np.eye(2 * L)[0], L, L)
+        assert abs(np.vdot(psi, out) - np.exp(-1j * phase)) < 1e-10
+        big = (sb.sequence_unitary(pulses, L + 4) @ sb.embed(np.eye(2 * L)[0], L, L + 4)).reshape(2, L + 4)
+        assert np.sum(np.abs(big[:, L:]) ** 2) < 1e-20
+
+
+def test_sideband_lie_algebra_dimensions_and_direct_synthesis():
+    from qflux.qumode import sideband as sb
+    assert sb.lie_algebra_dimension(2) == 10 and sb.lie_algebra_dimension(3) == 35
+    U = sb.haar_su(6, 1)
+    p = np.random.default_rng(0).normal(size=12); sch = sb.alternating_schedule(6)
+    f, g = sb._cost_and_grad(p, sch, U, 3)
+    fd = np.array([(sb._cost_and_grad(p + e, sch, U, 3)[0] - sb._cost_and_grad(p - e, sch, U, 3)[0]) / 2e-6 for e in np.eye(12) * 1e-6])
+    assert np.abs(g - fd).max() < 1e-7
+    r = sb.native_pulse_synthesis(U, 3, 72, seed=0)
+    assert r['fidelity'] > 1 - 1e-10
+    Pret, Fleak, K = sb.leakage_replay(r['pulses'], U, 3, 3)
+    assert abs(Pret - 1) < 1e-10 and abs(Fleak - r['fidelity']) < 1e-9
+    assert sb.leakage_replay(r['pulses'], U, 3, 7)[0] < 0.9

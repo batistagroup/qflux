@@ -107,6 +107,7 @@ nav: # Note: All paths must be relative to the docs dir
       - The Carrier-Sideband Ansatz: qflux/Qumodes/sideband.md
       - Electronic-Structure VQE: qflux/Qumodes/electronic_structure.md
       - Source Code: qflux/Qumodes/qumode_api.md
+
 extra:
   analytics:
     provider: plausible

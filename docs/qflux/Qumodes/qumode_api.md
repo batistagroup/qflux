@@ -19,3 +19,20 @@
         - PauliLibrary
         - QumodeHamiltonian
         - VQEResult
+
+## `qflux.qumode.sideband`
+
+::: qflux.qumode.sideband
+    options:
+      show_root_heading: false
+      members:
+        - state_preparation_pulses
+        - native_pulse_synthesis
+        - leakage_replay
+        - lie_algebra_dimension
+        - pulse_matrix
+        - sequence_unitary
+        - generators
+        - embed
+        - haar_su
+        - alternating_schedule

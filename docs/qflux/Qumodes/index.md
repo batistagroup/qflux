@@ -42,7 +42,7 @@ print(q.fidelity(exact, psi))                                 # 0.999988
 | [Photon Loss and Open Dynamics](open_qumodes.md) | Pure-loss channels, decoherence of cat states, open vibronic dynamics |
 | [Variational Optimization](variational.md) | Learning circuit parameters: coherent states, the Hong–Ou–Mandel effect, custom problems |
 | [State Preparation and Gate Synthesis](synthesis.md) | Compiling Fock states and unitaries with ECD+R and SNAP+D |
-| [The Carrier–Sideband Ansatz](sideband.md) | Leakage, the closing angle, and synthesis with hardware-native pulses |
+| [The Carrier–Sideband Ansatz](sideband.md) | Leakage and the closing angle, synthesis with hardware-native pulses, state preparation by elimination, direct synthesis and the leakage test |
 | [Electronic-Structure VQE](electronic_structure.md) | Mapping the H₂ Hamiltonian to a qumode and solving it with ECD and SNAP trial states |
 | [Source Code](qumode_api.md) | The API reference |
 
@@ -56,4 +56,4 @@ print(q.fidelity(exact, psi))                                 # 0.999988
 
 ## Notebook and reference
 
-An executable version of this guide, `Qumode_tutorial.ipynb`, can be opened in [Google Colab](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/Qumode_tutorial.ipynb). The theory behind each construction, and the scripts used in the manuscript, are in the Supporting Information of Part VIII of the QFlux tutorial series.
+An executable version of this guide, `Qumode_tutorial.ipynb`, can be opened in [Google Colab](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/Part_VIII_qumode.ipynb). Its Section 7 covers the carrier–sideband ansatz (including state preparation for \( L=3 \), direct synthesis and the leakage test) and its Section 8 the electronic-structure VQE. The theory behind each construction, and the scripts used in the manuscript, are in the Supporting Information of Part VIII of the QFlux tutorial series.
