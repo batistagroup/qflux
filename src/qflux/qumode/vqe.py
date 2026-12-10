@@ -125,17 +125,17 @@ def vqe(hamiltonian, ansatz='snap-disp', depth=4, x0=None, budget=2000, restarts
 
 def scan_h2(distances, ansatz='snap-disp', depth=4, budget=2000, restarts=3, seed=0, library=None, mapped=False, verbose=False):
     """Potential-energy curve of H2 (STO-3G) with qumode VQE; each point starts from the previous parameters.
-    Returns a dict with distances, vqe energies, exact (FCI) energies, errors and the list of VQEResult objects."""
-    out = dict(distances=list(distances), vqe=[], fci=[], error=[], results=[])
+    Returns a dict with distances, vqe energies, exact (FCI) and restricted Hartree-Fock (hf) energies, errors and the list of VQEResult objects."""
+    out = dict(distances=list(distances), vqe=[], fci=[], hf=[], error=[], results=[])
     x0 = None
     for R in distances:
         d = chemistry.h2_hamiltonian(R)
         H = QumodeHamiltonian.from_pauli(d['pauli'], library)
         r = vqe(H, ansatz, depth, x0=x0, budget=budget, restarts=restarts, seed=seed, exact=d['e_fci'], mapped=mapped)
         x0 = r.params
-        out['vqe'].append(r.energy); out['fci'].append(d['e_fci']); out['error'].append(r.energy - d['e_fci']); out['results'].append(r)
+        out['vqe'].append(r.energy); out['fci'].append(d['e_fci']); out['hf'].append(d['e_hf']); out['error'].append(r.energy - d['e_fci']); out['results'].append(r)
         if verbose: print(f"R = {R:.2f}: E = {r.energy:.8f}, FCI = {d['e_fci']:.8f}, error = {r.energy - d['e_fci']:.2e}")
-    for k in ('vqe', 'fci', 'error'): out[k] = np.array(out[k])
+    for k in ('vqe', 'fci', 'hf', 'error'): out[k] = np.array(out[k])
     return out
 
 

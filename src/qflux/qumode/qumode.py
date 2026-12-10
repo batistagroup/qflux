@@ -283,7 +283,8 @@ class Qumode:
 
     @staticmethod
     def scan_h2(distances, ansatz='snap-disp', depth=4, **kwargs):
-        """H2 potential-energy curve with qumode VQE (warm-started along the curve); see ``vqe.scan_h2``."""
+        """H2 potential-energy curve with qumode VQE (warm-started along the curve). Returns a dict with the VQE energies (``vqe``), the exact FCI and restricted
+        Hartree-Fock benchmark energies (``fci``, ``hf``), the errors with respect to FCI (``error``) and the results; see ``vqe.scan_h2``."""
         return _vqe.scan_h2(distances, ansatz, depth, **kwargs)
 
     # ================================================================== plotting

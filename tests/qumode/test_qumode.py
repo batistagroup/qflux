@@ -208,3 +208,10 @@ def test_sideband_lie_algebra_dimensions_and_direct_synthesis():
     Pret, Fleak, K = sb.leakage_replay(r['pulses'], U, 3, 3)
     assert abs(Pret - 1) < 1e-10 and abs(Fleak - r['fidelity']) < 1e-9
     assert sb.leakage_replay(r['pulses'], U, 3, 7)[0] < 0.9
+
+
+def test_scan_h2_returns_benchmarks():
+    s = Qumode.scan_h2([0.7414, 2.0], 'snap-disp', depth=4, restarts=1, budget=300)
+    assert set(('vqe', 'fci', 'hf', 'error')) <= set(s)
+    assert np.all(s['hf'] > s['fci'] + 1e-3)                     # Hartree-Fock lies above the exact energy
+    assert abs(s['hf'][0] - (-1.1167)) < 2e-3 and abs(s['fci'][0] - (-1.1373)) < 2e-3
