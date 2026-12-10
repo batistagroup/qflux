@@ -1,4 +1,4 @@
-# Python-generated files
+# Pthon-generated files
 __pycache__/
 *.py[oc]
 build/
@@ -10,13 +10,12 @@ wheels/
 .pytest_cache/
 .ipynb_checkpoints/
 
+# Docs
+site/
+
 # Other junk
 .DS_Store
 
 # Virtual environments
 .venv
 .env
-
-# Docs
-site/
-
