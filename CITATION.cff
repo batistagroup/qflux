@@ -1,0 +1,383 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it using the metadata from this file, and cite the QFlux ChemRxiv preprints listed under references.
+type: software
+title: qflux
+abstract: qflux is a package for running quantum dynamics calculations on quantum devices.
+authors:
+- family-names: Allen
+  given-names: Brandon C.
+  affiliation: Yale University
+  orcid: https://orcid.org/0000-0002-5512-1892
+- family-names: Batista
+  given-names: Victor S.
+  affiliation: Yale University
+  orcid: https://orcid.org/0000-0002-3262-1237
+- family-names: Cabral
+  given-names: Delmar G. A.
+  affiliation: Yale University
+  orcid: https://orcid.org/0009-0001-1195-5529
+- family-names: Cianci
+  given-names: Cameron
+  affiliation: University of Connecticut
+  orcid: https://orcid.org/0000-0001-5617-0293
+- family-names: Dan
+  given-names: Xiaohan
+  affiliation: Yale University
+  orcid: https://orcid.org/0000-0001-8069-1101
+- family-names: Dutta
+  given-names: Rishab
+  affiliation: Pacific Northwest National Laboratory
+  orcid: https://orcid.org/0000-0001-7675-1431
+- family-names: Geva
+  given-names: Eitan
+  affiliation: University of Michigan
+  orcid: https://orcid.org/0000-0002-7935-4586
+- family-names: Gitahi
+  given-names: Njoroge
+  affiliation: Yale University
+- family-names: Hu
+  given-names: Zixuan
+  affiliation: Purdue University
+  orcid: https://orcid.org/0000-0002-0752-3811
+- family-names: Kais
+  given-names: Sabre
+  affiliation: North Carolina State University
+  orcid: https://orcid.org/0000-0003-0574-5346
+- family-names: Khazaei
+  given-names: Pouya
+  affiliation: University of Michigan
+  orcid: https://orcid.org/0009-0005-2847-4798
+- family-names: Lyu
+  given-names: Ningyi
+  affiliation: Yale University
+  orcid: https://orcid.org/0000-0001-9239-9925
+- family-names: Morgunov
+  given-names: Anton
+  affiliation: Yale University
+  orcid: https://orcid.org/0009-0004-6245-0354
+- family-names: Mulvihill
+  given-names: Ellen
+  affiliation: Yale University
+  orcid: https://orcid.org/0000-0002-4233-2869
+- family-names: Shivpuje
+  given-names: Saurabh
+  affiliation: Purdue University
+  orcid: https://orcid.org/0000-0003-4123-6098
+- family-names: Soudackov
+  given-names: Alexander V.
+  affiliation: Yale University
+  orcid: https://orcid.org/0000-0001-9581-8494
+- family-names: Vu
+  given-names: Nam P.
+  affiliation: Yale University; Massachusetts Institute of Technology
+  orcid: https://orcid.org/0000-0002-3849-5139
+- family-names: Wang
+  given-names: Yuchen
+  affiliation: Purdue University
+  orcid: https://orcid.org/0000-0002-6025-6329
+- family-names: Wilson
+  given-names: Callie
+  affiliation: University of Michigan
+  orcid: https://orcid.org/0000-0003-0727-0065
+version: 1.0.1
+date-released: '2026-12-10'
+license: AGPL-3.0
+repository-code: https://github.com/batistagroup/qflux
+url: https://qflux.batistalab.com
+keywords:
+- quantum computing
+- chemistry
+- quantum dynamics
+references:
+- type: article
+  title: 'QFlux: Classical Foundations for Quantum Dynamics Simulation. Part I - Building Intuition and Computational Workflows'
+  authors:
+  - family-names: Allen
+    given-names: Brandon C.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-5512-1892
+  - family-names: Dan
+    given-names: Xiaohan
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-8069-1101
+  - family-names: Cabral
+    given-names: Delmar G. A.
+    affiliation: Yale University
+    orcid: https://orcid.org/0009-0001-1195-5529
+  - family-names: Vu
+    given-names: Nam P.
+    affiliation: Yale University; Massachusetts Institute of Technology
+    orcid: https://orcid.org/0000-0002-3849-5139
+  - family-names: Cianci
+    given-names: Cameron
+    affiliation: University of Connecticut
+    orcid: https://orcid.org/0000-0001-5617-0293
+  - family-names: Soudackov
+    given-names: Alexander V.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-9581-8494
+  - family-names: Dutta
+    given-names: Rishab
+    affiliation: Pacific Northwest National Laboratory
+    orcid: https://orcid.org/0000-0001-7675-1431
+  - family-names: Kais
+    given-names: Sabre
+    affiliation: North Carolina State University
+    orcid: https://orcid.org/0000-0003-0574-5346
+  - family-names: Geva
+    given-names: Eitan
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0000-0002-7935-4586
+  - family-names: Batista
+    given-names: Victor S.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-3262-1237
+  journal: ChemRxiv
+  year: 2026
+  doi: 10.26434/chemrxiv.10001765/v1
+- type: article
+  title: 'QFlux: Quantum Circuit Implementations of Molecular Dynamics. Part II - Closed Quantum Systems'
+  authors:
+  - family-names: Cabral
+    given-names: Delmar G. A.
+    affiliation: Yale University
+    orcid: https://orcid.org/0009-0001-1195-5529
+  - family-names: Allen
+    given-names: Brandon C.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-5512-1892
+  - family-names: Cianci
+    given-names: Cameron
+    affiliation: University of Connecticut
+    orcid: https://orcid.org/0000-0001-5617-0293
+  - family-names: Soudackov
+    given-names: Alexander V.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-9581-8494
+  - family-names: Dan
+    given-names: Xiaohan
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-8069-1101
+  - family-names: Vu
+    given-names: Nam P.
+    affiliation: Yale University; Massachusetts Institute of Technology
+    orcid: https://orcid.org/0000-0002-3849-5139
+  - family-names: Dutta
+    given-names: Rishab
+    affiliation: Pacific Northwest National Laboratory
+    orcid: https://orcid.org/0000-0001-7675-1431
+  - family-names: Kais
+    given-names: Sabre
+    affiliation: North Carolina State University
+    orcid: https://orcid.org/0000-0003-0574-5346
+  - family-names: Geva
+    given-names: Eitan
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0000-0002-7935-4586
+  - family-names: Batista
+    given-names: Victor S.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-3262-1237
+  journal: ChemRxiv
+  year: 2026
+  doi: 10.26434/chemrxiv.10001766/v1
+- type: article
+  title: 'QFlux: Quantum Circuit Implementations of Molecular Dynamics. Part III - State Initialization and Unitary Decomposition'
+  authors:
+  - family-names: Soudackov
+    given-names: Alexander V.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-9581-8494
+  - family-names: Cabral
+    given-names: Delmar G. A.
+    affiliation: Yale University
+    orcid: https://orcid.org/0009-0001-1195-5529
+  - family-names: Allen
+    given-names: Brandon C.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-5512-1892
+  - family-names: Dan
+    given-names: Xiaohan
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-8069-1101
+  - family-names: Vu
+    given-names: Nam P.
+    affiliation: Yale University; Massachusetts Institute of Technology
+    orcid: https://orcid.org/0000-0002-3849-5139
+  - family-names: Cianci
+    given-names: Cameron
+    affiliation: University of Connecticut
+    orcid: https://orcid.org/0000-0001-5617-0293
+  - family-names: Dutta
+    given-names: Rishab
+    affiliation: Pacific Northwest National Laboratory
+    orcid: https://orcid.org/0000-0001-7675-1431
+  - family-names: Kais
+    given-names: Sabre
+    affiliation: North Carolina State University
+    orcid: https://orcid.org/0000-0003-0574-5346
+  - family-names: Geva
+    given-names: Eitan
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0000-0002-7935-4586
+  - family-names: Batista
+    given-names: Victor S.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-3262-1237
+  journal: ChemRxiv
+  year: 2026
+  doi: 10.26434/chemrxiv.10001767/v1
+- type: article
+  title: 'QFlux: An Open-Source Toolkit for Quantum Dynamics Simulations on Quantum Computers. Part IV - Dilation Method for Open Quantum Systems'
+  authors:
+  - family-names: Dan
+    given-names: Xiaohan
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-8069-1101
+  - family-names: Shivpuje
+    given-names: Saurabh
+    affiliation: Purdue University
+    orcid: https://orcid.org/0000-0003-4123-6098
+  - family-names: Wang
+    given-names: Yuchen
+    affiliation: Purdue University
+    orcid: https://orcid.org/0000-0002-6025-6329
+  - family-names: Cabral
+    given-names: Delmar G. A.
+    affiliation: Yale University
+    orcid: https://orcid.org/0009-0001-1195-5529
+  - family-names: Allen
+    given-names: Brandon C.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-5512-1892
+  - family-names: Khazaei
+    given-names: Pouya
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0009-0005-2847-4798
+  - family-names: Soudackov
+    given-names: Alexander V.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-9581-8494
+  - family-names: Hu
+    given-names: Zixuan
+    affiliation: Purdue University
+    orcid: https://orcid.org/0000-0002-0752-3811
+  - family-names: Lyu
+    given-names: Ningyi
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-9239-9925
+  - family-names: Geva
+    given-names: Eitan
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0000-0002-7935-4586
+  - family-names: Kais
+    given-names: Sabre
+    affiliation: North Carolina State University
+    orcid: https://orcid.org/0000-0003-0574-5346
+  - family-names: Batista
+    given-names: Victor S.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-3262-1237
+  journal: ChemRxiv
+  year: 2026
+  doi: 10.26434/chemrxiv.10001768/v1
+- type: article
+  title: 'QFlux: An Open-Source Toolkit for Quantum Dynamics Simulations on Quantum Computers. Part V - Adaptive Variational Quantum Algorithms for Open Quantum Systems'
+  authors:
+  - family-names: Shivpuje
+    given-names: Saurabh
+    affiliation: Purdue University
+    orcid: https://orcid.org/0000-0003-4123-6098
+  - family-names: Soudackov
+    given-names: Alexander V.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-9581-8494
+  - family-names: Dan
+    given-names: Xiaohan
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-8069-1101
+  - family-names: Wang
+    given-names: Yuchen
+    affiliation: Purdue University
+    orcid: https://orcid.org/0000-0002-6025-6329
+  - family-names: Allen
+    given-names: Brandon C.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-5512-1892
+  - family-names: Cabral
+    given-names: Delmar G. A.
+    affiliation: Yale University
+    orcid: https://orcid.org/0009-0001-1195-5529
+  - family-names: Hu
+    given-names: Zixuan
+    affiliation: Purdue University
+    orcid: https://orcid.org/0000-0002-0752-3811
+  - family-names: Lyu
+    given-names: Ningyi
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-9239-9925
+  - family-names: Geva
+    given-names: Eitan
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0000-0002-7935-4586
+  - family-names: Batista
+    given-names: Victor S.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-3262-1237
+  - family-names: Kais
+    given-names: Sabre
+    affiliation: North Carolina State University
+    orcid: https://orcid.org/0000-0003-0574-5346
+  journal: ChemRxiv
+  year: 2026
+  doi: 10.26434/chemrxiv.10001769/v2
+- type: article
+  title: 'QFlux: An Open-Source Toolkit for Quantum Dynamics Simulations on Quantum Computers. Part VI - The Generalized Quantum Master Equation'
+  authors:
+  - family-names: Dan
+    given-names: Xiaohan
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-8069-1101
+  - family-names: Khazaei
+    given-names: Pouya
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0009-0005-2847-4798
+  - family-names: Allen
+    given-names: Brandon C.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-5512-1892
+  - family-names: Lyu
+    given-names: Ningyi
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0001-9239-9925
+  - family-names: Wilson
+    given-names: Callie
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0000-0003-0727-0065
+  - family-names: Mulvihill
+    given-names: Ellen
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-4233-2869
+  - family-names: Wang
+    given-names: Yuchen
+    affiliation: Purdue University
+    orcid: https://orcid.org/0000-0002-6025-6329
+  - family-names: Shivpuje
+    given-names: Saurabh
+    affiliation: Purdue University
+    orcid: https://orcid.org/0000-0003-4123-6098
+  - family-names: Kais
+    given-names: Sabre
+    affiliation: North Carolina State University
+    orcid: https://orcid.org/0000-0003-0574-5346
+  - family-names: Batista
+    given-names: Victor S.
+    affiliation: Yale University
+    orcid: https://orcid.org/0000-0002-3262-1237
+  - family-names: Geva
+    given-names: Eitan
+    affiliation: University of Michigan
+    orcid: https://orcid.org/0000-0002-7935-4586
+  journal: ChemRxiv
+  year: 2026
+  doi: 10.26434/chemrxiv.10001770/v1
