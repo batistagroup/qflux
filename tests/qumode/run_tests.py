@@ -14,9 +14,10 @@ except ImportError:
 else:
     Skip_ = pytest.skip.Exception
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import test_qumode as T
+import test_qumode, test_threelevel
 failed = 0
-for name in sorted(n for n in dir(T) if n.startswith('test_')):
+for T in (test_qumode, test_threelevel):
+  for name in sorted(n for n in dir(T) if n.startswith('test_')):
     t0 = time.time()
     try:
         getattr(T, name)(); print(f'PASS  {name}  ({time.time()-t0:.1f}s)')

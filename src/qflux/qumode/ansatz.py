@@ -353,9 +353,15 @@ ANSATZES = {'ecd-rot': ECDRotationAnsatz, 'ecd': ECDRotationAnsatz, 'snap-disp':
             'sideband': SidebandAnsatz}
 
 
+_THREE_LEVEL_NAMES = ('sideband3', 'sideband-3level', 'three-level', 'threelevel')
+
+
 def make_ansatz(ansatz, cutoff, **kwargs):
     if isinstance(ansatz, Ansatz): return ansatz
+    if ansatz in _THREE_LEVEL_NAMES:
+        from .threelevel import ThreeLevelSidebandAnsatz          # imported lazily: threelevel imports this module
+        return ThreeLevelSidebandAnsatz(cutoff, **kwargs)
     try:
         return ANSATZES[ansatz](cutoff, **kwargs)
     except KeyError:
-        raise ValueError(f"unknown ansatz {ansatz!r}; choose from {sorted(ANSATZES)}") from None
+        raise ValueError(f"unknown ansatz {ansatz!r}; choose from {sorted(ANSATZES) + list(_THREE_LEVEL_NAMES)}") from None

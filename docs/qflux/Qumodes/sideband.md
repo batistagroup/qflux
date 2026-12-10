@@ -169,3 +169,6 @@ For \( L=2 \) the algebra has dimension 10, smaller than \( \dim\mathfrak{su}(4)
 
 !!! note "Hardware"
     On dispersively coupled devices the sideband is activated through a drive-assisted Raman process and the carrier is a composite pulse on the \( g \)–\( e \) and \( e \)–\( f \) transmon transitions. Encoding the ancilla in \( |g\rangle \) and \( |f\rangle \) makes ancilla relaxation detectable. The derivations are in the Supporting Information of Part VIII.
+
+!!! tip "Device-level model"
+    The ideal two-level ansatz of this page has a device-level counterpart for a three-level (g, e, f) transmon, with dispersive shifts, fixed pulse durations, detuning controls and Lindblad noise: see [The Three-Level Transmon Sideband Ansatz](threelevel.md).

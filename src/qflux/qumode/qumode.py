@@ -6,6 +6,7 @@ import scipy.linalg as sla
 from . import analysis, chemistry, models, visualization, vqe as _vqe
 from ._fock import destroy
 from .ansatz import SidebandAnsatz, make_ansatz
+from .threelevel import ThreeLevelDevice, ThreeLevelSidebandAnsatz
 from .circuit import QumodeCircuit
 from .hamiltonian import BosonicHamiltonian
 from .synthesis import SynthesisResult, synthesize_state, synthesize_unitary, variational_optimize
@@ -219,16 +220,22 @@ class Qumode:
 
     # ================================================================== state preparation and unitary synthesis
     def synthesize_state(self, target, ansatz='ecd-rot', depth=8, **kwargs):
-        """Prepare a target single-mode state from the vacuum with an ansatz ('ecd-rot', 'snap-disp') of ``depth`` blocks."""
+        """Prepare a target single-mode state from the vacuum with an ansatz ('ecd-rot', 'snap-disp', 'sideband', 'sideband3') of ``depth`` blocks.
+        For 'sideband3' pass ``device=ThreeLevelDevice(...)`` to change the calibration."""
         return synthesize_state(target, ansatz, depth, **kwargs)
 
     def synthesize_unitary(self, target, ansatz='snap-disp', depth=8, **kwargs):
-        """Synthesize an L x L target unitary ('ecd-rot', 'snap-disp', or 'sideband' with method='adam' for PyTorch training)."""
+        """Synthesize an L x L target unitary ('ecd-rot', 'snap-disp', 'sideband' (method='adam' for PyTorch training) or the three-level 'sideband3')."""
         return synthesize_unitary(target, ansatz, depth, **kwargs)
 
     def sideband_ansatz(self, kpi=2 * np.pi):
         """The carrier+sideband ansatz with sideband angle kpi/sqrt(cutoff) (closing angle by default)."""
         return SidebandAnsatz(self.cutoff, kpi)
+
+    def sideband3_ansatz(self, device=None):
+        """The three-level (g, e, f) transmon sideband ansatz for this cutoff (= control dimension); see :mod:`qflux.qumode.threelevel`.
+        ``device`` is a :class:`ThreeLevelDevice` (default: the nominal calibration)."""
+        return ThreeLevelSidebandAnsatz(self.cutoff, device)
 
     # ---------------------------------------------------------------- target gates
     def cubic_phase_gate(self, gamma):
@@ -293,3 +300,4 @@ class Qumode:
     compare_synthesis = staticmethod(visualization.compare_synthesis)
     plot_leakage = staticmethod(visualization.plot_leakage)
     plot_sideband_circuit = staticmethod(visualization.plot_sideband_circuit)
+    plot_sideband3_circuit = staticmethod(visualization.plot_sideband3_circuit)

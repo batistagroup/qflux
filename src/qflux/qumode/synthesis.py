@@ -73,7 +73,9 @@ def synthesize_state(target, ansatz='ecd-rot', depth=8, budget=500, method='BFGS
     A = make_ansatz(ansatz, len(psi), **ansatz_kwargs)
     loss = lambda x: 1.0 - abs(np.vdot(psi, A.ground_block(x, depth)[:, 0])) ** 2
     lag = None
-    if gradient == 'exact' and hasattr(A, 'block_trace_grad'):
+    if hasattr(A, 'state_loss_and_grad'):                 # three-level sideband: analytic gradients
+        lag = lambda x: A.state_loss_and_grad(x, depth, psi)
+    elif gradient == 'exact' and hasattr(A, 'block_trace_grad'):
         from .gradients import state_infidelity_and_grad
         lag = lambda x: state_infidelity_and_grad(A, x, depth, psi)
     best = None
@@ -89,12 +91,14 @@ def synthesize_state(target, ansatz='ecd-rot', depth=8, budget=500, method='BFGS
 def synthesize_unitary(target, ansatz='snap-disp', depth=8, budget=200, method='BFGS', threshold=1e-12,
                        restarts=1, seed=None, verbose=0, gradient='fd', **ansatz_kwargs):
     """Find ``depth`` blocks whose qubit-ground block reproduces the L x L target unitary: minimizes
-    (1/L^2) sum |V_nm - U_nm|^2.  With ``ansatz='sideband'`` and ``method='adam'`` the angles are trained with PyTorch
+    (1/L^2) sum |V_nm - U_nm|^2.  With ``ansatz='sideband3'`` (three-level transmon, ``device=`` selects the calibration) the loss is, by default, insensitive to a
+    global phase, (1/L^2) min_phi ||V - e^{i phi} U||^2; pass ``phase_invariant=False`` for the plain Frobenius distance.  With ``ansatz='sideband'`` and ``method='adam'`` the angles are trained with PyTorch
     (Adam with a step-decay learning rate; extra keyword arguments ``epochs``, ``lr``, ... are passed on). The sideband ansatz
     uses exact (analytic) gradients also with the default SciPy methods."""
     V = np.asarray(target.full() if hasattr(target, 'full') else target, dtype=complex)
     L = V.shape[0]
     train_kwargs = {k: ansatz_kwargs.pop(k) for k in list(ansatz_kwargs) if k in ('epochs', 'lr', 'decay_steps', 'decay_rate', 'threshold_diff')}
+    phase_invariant = ansatz_kwargs.pop('phase_invariant', True)       # only used by the three-level ansatz
     A = make_ansatz(ansatz, L, **ansatz_kwargs)
     if method.lower() == 'adam':
         if not isinstance(A, SidebandAnsatz): raise ValueError("method='adam' (PyTorch) is only implemented for the sideband ansatz")
@@ -102,6 +106,9 @@ def synthesize_unitary(target, ansatz='snap-disp', depth=8, budget=200, method='
         return SynthesisResult('unitary', A, depth, x, float(hist[-1]), hist, V, 'adam', len(hist))
     loss = lambda x: np.sum(np.abs(V - A.ground_block(x, depth)) ** 2) / L ** 2
     lag = (lambda x: A.loss_and_grad(x, depth, V)) if isinstance(A, SidebandAnsatz) else None
+    if hasattr(A, 'unitary_loss_and_grad'):               # three-level sideband: analytic gradients, global phase optional
+        lag = lambda x: A.unitary_loss_and_grad(x, depth, V, phase_invariant)
+        loss = lambda x: lag(x)[0]
     if lag is None and gradient == 'exact' and hasattr(A, 'block_trace_grad'):
         from .gradients import unitary_loss_and_grad
         lag = lambda x: unitary_loss_and_grad(A, x, depth, V)
