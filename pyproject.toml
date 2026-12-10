@@ -71,6 +71,10 @@ dev = [
     "types-tqdm>=4.67.0.20241221",
 ]
 gqme = ["mpsqd"]
+qumode = [
+    "torch",
+    "strawberryfields",
+]
 
 [tool.mypy]
 strict = true

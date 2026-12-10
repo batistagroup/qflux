@@ -1,4 +1,4 @@
-# Python-generated files
+# Pthon-generated files
 __pycache__/
 *.py[oc]
 build/
@@ -19,5 +19,3 @@ site/
 # Virtual environments
 .venv
 .env
-
-

@@ -69,7 +69,7 @@ class QubitDynamicsCS(DynamicsCS):
                 shots (int): the number of shots to use for circuit sampling
 
             Returns:
-                job: an executed quantum circuit job
+                An executed quantum circuit job from ``Sampler.run`` or ``backend.run``.
         """
         if shots:
             n_shots = shots

@@ -51,7 +51,19 @@ You can learn how to use `qflux` through the tutorial-format examples on this do
     - [GQME for Spin-Boson model](qflux/GQME/spin_boson_GQME.md)
     - [Quantum Algorithms of GQME](qflux/GQME/quantum_GQME_dilation.md)
 
-
+- ** Qumodes**
+    - [Qumodes and Hybrid Devices: Overview](qflux/Qumodes/index.md)
+    - [Anatomy of a Qumode Simulation](qflux/Qumodes/basics.md)
+    - [States, Gates and Wigner Functions](qflux/Qumodes/states_gates.md)
+    - [Vibronic Coupling](qflux/Qumodes/vibronic.md)
+    - [Bose–Hubbard Dimer](qflux/Qumodes/bose_hubbard.md)
+    - [Photon Loss and Open Dynamics](qflux/Qumodes/open_qumodes.md)
+    - [Variational Optimization](qflux/Qumodes/variational.md)
+    - [State Preparation and Gate Synthesis](qflux/Qumodes/synthesis.md)
+    - [The Carrier–Sideband Ansatz](qflux/Qumodes/sideband.md)
+    - [Electronic-Structure VQE](qflux/Qumodes/electronic_structure.md)
+    - [API Documentation](qflux/Qumodes/qumode_api.md)
+    
 We also have companion notebooks for the pre-print manuscripts available:
 
 - [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) Classical Foundations for Quantum Dynamics Simulations - Building Intuition and Computational Workflows](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_I.ipynb)
@@ -66,12 +78,12 @@ We also have companion notebooks for the pre-print manuscripts available:
 
 - [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) The Generalized Quantum Master Equation](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VI.ipynb)
 
+- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) The Generalized Quantum Master Equation](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VIII.ipynb)
 
 ## Questions, Issues, and Feature Requests
 
 This package and its accompanying documentation are part of an actively maintained research software project.
-If you encounter unexpected behavior, identify a reproducible bug, or have questions not addressed in the documentation, please open a new issue using the [issue template](ISSUE_TEMPLATE.md). 
-We also welcome suggestions for new features or improvements that could enhance the functionality, usability, or scientific scope of the codebase.
+If you encounter unexpected behavior, identify a reproducible bug, or have questions not addressed in the documentation, please open a new issue using the [issue templates](https://github.com/batistagroup/qflux/issues/new/choose). We also welcome suggestions for new features or improvements that could enhance the functionality, usability, or scientific scope of the codebase.
 
 ## Development Setup
 
