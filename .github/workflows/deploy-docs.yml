@@ -1,0 +1,40 @@
+name: Deploy Docs
+
+on:
+  release:
+    types: [published]     # runs only when a release is published
+  workflow_dispatch:       # optional: manual "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write          # needed to push to the gh-pages branch
+
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      # mkdocs, mkdocs-material, mkdocstrings-python and material-plausible-plugin
+      # live in the `dev` optional-dependency group of pyproject.toml
+      - name: Install dependencies (dev extra)
+        run: uv sync --extra dev --locked --no-install-project --python 3.12
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+
+      - name: Build and deploy
+        run: uv run --no-sync mkdocs gh-deploy --force
