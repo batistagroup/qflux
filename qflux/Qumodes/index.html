@@ -1115,6 +1115,8 @@
       
         
       
+        
+      
     
     
     
@@ -1381,6 +1383,28 @@
   
   
     <li class="md-nav__item">
+      <a href="release_notes.html" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Release Notes
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="qumode_api.html" class="md-nav__link">
         
   
@@ -1459,9 +1483,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#notebook-and-reference" class="md-nav__link">
+  <a href="#version-notebooks-and-reference" class="md-nav__link">
     <span class="md-ellipsis">
-      Notebook and reference
+      Version, notebooks and reference
     </span>
   </a>
   
@@ -1557,7 +1581,7 @@
 </tr>
 <tr>
 <td><a href="threelevel.html">The Three-Level Transmon Ansatz</a></td>
-<td>The device-level sideband ansatz for a g–e–f transmon: calibration, closure for any detuning, synthesis, exact gradients, classifier loss and Lindblad noise</td>
+<td>The device-level sideband ansatz for a g–e–f transmon: calibration, closure for any detuning, the EF pulse, the settings that matter for an experiment (EF pulse strength, one-sided detuning window <code>delta_range='auto'</code>, dynamical phase), the full list of options and defaults, and the one-sided detuning window and the dynamical phase of the f level, synthesis, exact gradients, classifier loss and Lindblad noise</td>
 </tr>
 <tr>
 <td><a href="electronic_structure.html">Electronic-Structure VQE</a></td>
@@ -1577,8 +1601,11 @@
 <li>Gate matrix elements are computed on a larger Fock space and then truncated to <code>cutoff</code>.</li>
 <li>Wigner functions use <span class="arithmatex">\( \hbar = 1 \)</span>, so that the vacuum has <span class="arithmatex">\( W(0,0) = 1/\pi \)</span>.</li>
 </ul>
-<h2 id="notebook-and-reference">Notebook and reference</h2>
-<p>An executable version of this guide, <code>Qumode_tutorial.ipynb</code>, can be opened in <a href="https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/Qumode_tutorial.ipynb">Google Colab</a>. Its Section 7 covers the carrier–sideband ansatz (including state preparation for <span class="arithmatex">\( L=3 \)</span>, direct synthesis and the leakage test) and its Section 8 the electronic-structure VQE. The theory behind each construction, and the scripts used in the manuscript, are in the Supporting Information of Part VIII of the QFlux tutorial series.</p>
+<h2 id="version-notebooks-and-reference">Version, notebooks and reference</h2>
+<p>This documentation describes version <strong>0.7.1</strong> of <code>qflux.qumode</code>; the <a href="release_notes.html">Release Notes</a> list what changed since 0.6.0.</p>
+<p>An executable version of this guide, <code>Qumode_tutorial.ipynb</code>, can be opened in <a href="https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/Qumode_tutorial.ipynb">Google Colab</a>. Its Section 7 covers the carrier–sideband ansatz (including state preparation for <span class="arithmatex">\( L=3 \)</span>, direct synthesis and the leakage test, and in 7.7 the three-level device model) and its Section 8 the electronic-structure VQE. The theory behind each construction, and the scripts used in the manuscript, are in the Supporting Information of Part VIII of the QFlux tutorial series.</p>
+<p>Two further notebooks use the three-level model of <a href="threelevel.html">The Three-Level Transmon Sideband Ansatz</a>: <a href="https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/jaynes_cummings_control_qflux.ipynb"><code>jaynes_cummings_control_qflux.ipynb</code></a> optimizes a qutrit shift gate and a state transfer for an oscillator coupled to a transmon qutrit, analyzes result files and tests the sensitivity of the controls to the device model (with an optional PyTorch/GPU step), and <a href="https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/sideband_qml_tutorial.ipynb"><code>sideband_qml_tutorial.ipynb</code></a> trains and tests a sideband classifier with exact gradients and Lindblad noise.</p>
+<!-- TODO: replace the two URLs below by the final locations of the notebooks. -->
 
 
 
