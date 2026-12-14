@@ -357,6 +357,13 @@ _THREE_LEVEL_NAMES = ('sideband3', 'sideband-3level', 'three-level', 'threelevel
 
 
 def make_ansatz(ansatz, cutoff, **kwargs):
+    """Create an ansatz by name for a control dimension ``cutoff`` (= L).
+
+    ``ansatz`` is ``'ecd-rot'``, ``'snap-disp'``, ``'sideband'`` (carrier-sideband ansatz of an ideal qubit) or ``'sideband3'`` (three-level
+    transmon, :class:`~qflux.qumode.threelevel.ThreeLevelSidebandAnsatz`); an ansatz object is returned unchanged.  The keywords are those of the
+    class, for example ``device=``, ``delta_range='auto'`` and ``theta_bounds=`` for ``'sideband3'``.  ``Qumode.synthesize_state`` and
+    ``Qumode.synthesize_unitary`` call this function with the keywords that they do not use themselves.
+    """
     if isinstance(ansatz, Ansatz): return ansatz
     if ansatz in _THREE_LEVEL_NAMES:
         from .threelevel import ThreeLevelSidebandAnsatz          # imported lazily: threelevel imports this module

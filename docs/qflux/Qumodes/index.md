@@ -43,7 +43,7 @@ print(q.fidelity(exact, psi))                                 # 0.999988
 | [Variational Optimization](variational.md) | Learning circuit parameters: coherent states, the Hong–Ou–Mandel effect, custom problems |
 | [State Preparation and Gate Synthesis](synthesis.md) | Compiling Fock states and unitaries with ECD+R and SNAP+D |
 | [The Carrier–Sideband Ansatz](sideband.md) | Leakage and the closing angle, synthesis with hardware-native pulses, state preparation by elimination, direct synthesis and the leakage test |
-| [The Three-Level Transmon Ansatz](threelevel.md) | The device-level sideband ansatz for a g–e–f transmon: calibration, closure for any detuning, synthesis, exact gradients, classifier loss and Lindblad noise |
+| [The Three-Level Transmon Ansatz](threelevel.md) | The device-level sideband ansatz for a g–e–f transmon: calibration, closure for any detuning, the EF pulse, the settings that matter for an experiment (EF pulse strength, one-sided detuning window `delta_range='auto'`, dynamical phase), the full list of options and defaults, and the one-sided detuning window and the dynamical phase of the f level, synthesis, exact gradients, classifier loss and Lindblad noise |
 | [Electronic-Structure VQE](electronic_structure.md) | Mapping the H₂ Hamiltonian to a qumode and solving it with ECD and SNAP trial states |
 | [Source Code](qumode_api.md) | The API reference |
 
@@ -55,6 +55,14 @@ print(q.fidelity(exact, psi))                                 # 0.999988
 - Gate matrix elements are computed on a larger Fock space and then truncated to `cutoff`.
 - Wigner functions use \( \hbar = 1 \), so that the vacuum has \( W(0,0) = 1/\pi \).
 
-## Notebook and reference
+## Version, notebooks and reference
 
-An executable version of this guide, `Qumode_tutorial.ipynb`, can be opened in [Google Colab](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/Qumode_tutorial.ipynb). Its Section 7 covers the carrier–sideband ansatz (including state preparation for \( L=3 \), direct synthesis and the leakage test) and its Section 8 the electronic-structure VQE. The theory behind each construction, and the scripts used in the manuscript, are in the Supporting Information of Part VIII of the QFlux tutorial series.
+This documentation describes version **0.7.1** of `qflux.qumode`; the [Release Notes](release_notes.md) list what changed since 0.6.0.
+
+An executable version of this guide, `Qumode_tutorial.ipynb`, can be opened in [Google Colab](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/Qumode_tutorial.ipynb). Its Section 7 covers the carrier–sideband ansatz (including state preparation for \( L=3 \), direct synthesis and the leakage test, and in 7.7 the three-level device model) and its Section 8 the electronic-structure VQE. The theory behind each construction, and the scripts used in the manuscript, are in the Supporting Information of Part VIII of the QFlux tutorial series.
+
+Two further notebooks use the three-level model of [The Three-Level Transmon Sideband Ansatz](threelevel.md): [`jaynes_cummings_control_qflux.ipynb`][nb-jc] optimizes a qutrit shift gate and a state transfer for an oscillator coupled to a transmon qutrit, analyzes result files and tests the sensitivity of the controls to the device model (with an optional PyTorch/GPU step), and [`sideband_qml_tutorial.ipynb`][nb-qml] trains and tests a sideband classifier with exact gradients and Lindblad noise.
+
+<!-- TODO: replace the two URLs below by the final locations of the notebooks. -->
+[nb-jc]: https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/jaynes_cummings_control_qflux.ipynb
+[nb-qml]: https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/tutorial/sideband_qml_tutorial.ipynb

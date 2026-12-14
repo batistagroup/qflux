@@ -113,6 +113,7 @@ nav: # Note: All paths must be relative to the docs dir
       - The Carrier-Sideband Ansatz: qflux/Qumodes/sideband.md
       - The Three-Level Transmon Ansatz: qflux/Qumodes/threelevel.md
       - Electronic-Structure VQE: qflux/Qumodes/electronic_structure.md
+      - Release Notes: qflux/Qumodes/release_notes.md
       - Source Code: qflux/Qumodes/qumode_api.md
 
 extra:

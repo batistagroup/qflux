@@ -3400,6 +3400,7 @@ gqme = [
     { name = "mpsqd" },
 ]
 qumode = [
+    { name = "h5py" },
     { name = "strawberryfields" },
     { name = "torch", version = "2.14.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
@@ -3409,6 +3410,7 @@ qumode = [
 requires-dist = [
     { name = "flax", specifier = ">=0.10.7" },
     { name = "graycode", specifier = ">=1.0.5" },
+    { name = "h5py", marker = "extra == 'qumode'" },
     { name = "importlib-metadata" },
     { name = "ipykernel", marker = "extra == 'dev'", specifier = ">=6.29.5" },
     { name = "ipywidgets", specifier = ">=8.1.8" },

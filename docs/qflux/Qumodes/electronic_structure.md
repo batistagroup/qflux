@@ -51,19 +51,23 @@ Repeating the optimization along the bond length, each time starting from the pr
 R = np.round(np.arange(0.3, 3.01, 0.15), 2)
 scan_snap = Qumode.scan_h2(R, 'snap-disp', depth=4, restarts=4)
 scan_ecd = Qumode.scan_h2(R, 'ecd-rot', depth=9, restarts=6)
+fci = scan_snap['fci']                                          # benchmarks: exact (FCI) and restricted Hartree-Fock energies
+hf = np.array([Qumode.h2_hamiltonian(r)['e_hf'] for r in R])
 
-fig, ax = plt.subplots(1, 2, figsize=(11, 4))
-ax[0].plot(R, scan_snap['fci'], 'k-', label='exact (FCI)')
-ax[0].plot(R, scan_snap['vqe'], 'rx', label='SNAP-VQE'); ax[0].plot(R, scan_ecd['vqe'], 'bo', mfc='none', label='ECD-VQE')
+fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
+ax[0].plot(R, fci, 'k-', label='exact (FCI)'); ax[0].plot(R, hf, color='gray', ls='--', label='Hartree-Fock (RHF)'); ax[0].fill_between(R, fci, hf, color='0.9', label='correlation energy')
+ax[0].plot(R, scan_snap['vqe'], 'rx', label='SNAP-VQE'); ax[0].plot(R, scan_ecd['vqe'], 'bo', ms=4, mfc='none', label='ECD-VQE')
 ax[0].set_xlabel('H-H distance (Å)'); ax[0].set_ylabel('energy (Hartree)'); ax[0].legend()
-ax[1].semilogy(R, np.abs(scan_snap['error']) + 1e-16, 'rx', label='SNAP-VQE')
-ax[1].semilogy(R, np.abs(scan_ecd['error']) + 1e-16, 'bo', mfc='none', label='ECD-VQE')
-ax[1].axhline(1.6e-3, color='orange', ls='--', label='chemical accuracy')
-ax[1].set_xlabel('H-H distance (Å)'); ax[1].set_ylabel('|E − E_FCI| (Hartree)'); ax[1].legend()
+ax[1].semilogy(R, np.abs(hf - fci), color='gray', ls='--', label='Hartree-Fock (RHF)')
+ax[1].semilogy(R, np.abs(scan_snap['error']) + 1e-16, 'rx', label='SNAP-VQE'); ax[1].semilogy(R, np.abs(scan_ecd['error']) + 1e-16, 'bo', ms=4, mfc='none', label='ECD-VQE')
+ax[1].axhline(1.6e-3, color='orange', ls='--', label='chemical accuracy'); ax[1].set_ylim(1e-16, 1)
+ax[1].set_xlabel('H-H distance (Å)'); ax[1].set_ylabel('|E − E_FCI| (Hartree)'); ax[1].legend(fontsize=8, loc='center left', bbox_to_anchor=(0.01, 0.4))
 plt.tight_layout()
 ```
 
 ![Dissociation curve of H2 with qumode VQE](../../img/qumode/electronic_structure_fig1.png)
+
+The restricted Hartree–Fock (RHF) energy is the second benchmark. Its error grows from about 0.02 Hartree near equilibrium to 0.28 Hartree at 3 Å, because a single determinant cannot describe the dissociation of the bond (the shaded area is the correlation energy that it misses). Both VQE ansatzes follow the exact curve; with the exact Pauli words their errors are below \( 10^{-15} \) Hartree on this coarse grid.
 
 ## Compiling the Pauli words
 

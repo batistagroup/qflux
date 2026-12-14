@@ -232,10 +232,12 @@ class Qumode:
         """The carrier+sideband ansatz with sideband angle kpi/sqrt(cutoff) (closing angle by default)."""
         return SidebandAnsatz(self.cutoff, kpi)
 
-    def sideband3_ansatz(self, device=None):
+    def sideband3_ansatz(self, device=None, **kwargs):
         """The three-level (g, e, f) transmon sideband ansatz for this cutoff (= control dimension); see :mod:`qflux.qumode.threelevel`.
-        ``device`` is a :class:`ThreeLevelDevice` (default: the nominal calibration)."""
-        return ThreeLevelSidebandAnsatz(self.cutoff, device)
+        ``device`` is a :class:`ThreeLevelDevice` (default: the nominal calibration, EF pulse sqrt(2) stronger than the GE pulse, dynamical phase of
+        |f> kept); ``kwargs`` are the options of :class:`ThreeLevelSidebandAnsatz`: ``delta_range='auto'`` (one-sided detuning window),
+        ``delta_max`` (symmetric window), ``theta_bounds``."""
+        return ThreeLevelSidebandAnsatz(self.cutoff, device, **kwargs)
 
     # ---------------------------------------------------------------- target gates
     def cubic_phase_gate(self, gamma):

@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.optimize import minimize
 from .ansatz import make_ansatz, SidebandAnsatz
+from .threelevel import ThreeLevelSidebandAnsatz
 
 
 @dataclass
@@ -64,13 +65,23 @@ def _optimize(loss, x0, budget, method, threshold, verbose, loss_and_grad=None):
     return res.x, history, count['n']
 
 
+_TRAIN_KEYS = ('epochs', 'lr', 'decay_steps', 'decay_rate', 'threshold_diff', 'num_starts', 'torch_device', 'dtype', 'expm', 'polish', 'polish_budget', 'polish_top', 'check_every', 'X0')
+
+
 def synthesize_state(target, ansatz='ecd-rot', depth=8, budget=500, method='BFGS', threshold=1e-12,
                      restarts=3, seed=None, verbose=0, gradient='fd', **ansatz_kwargs):
     """Find ``depth`` blocks that map the vacuum (qubit in |0>) onto the target qumode state: minimizes 1 - |<target|U|0,0>|^2.
-    If a run stalls above 1e-8 it is repeated from a new random start (up to ``restarts`` runs); the best run is returned."""
+    If a run stalls above 1e-8 it is repeated from a new random start (up to ``restarts`` runs, default 3); the best run is returned.  Defaults: ``budget=500`` iterations.
+    With ``ansatz='sideband3'`` the options of the three-level ansatz are keywords: ``device=``, ``delta_range`` ('auto' for the one-sided window of the resonances,
+    recommended for a device; the default None leaves the detuning unconstrained), ``delta_max`` and ``theta_bounds``."""
     psi = np.asarray(target.full() if hasattr(target, 'full') else target, dtype=complex).ravel()
     psi = psi / np.linalg.norm(psi)
+    train_kwargs = {k: ansatz_kwargs.pop(k) for k in list(ansatz_kwargs) if k in _TRAIN_KEYS}
     A = make_ansatz(ansatz, len(psi), **ansatz_kwargs)
+    if method.lower() == 'adam':                                                       # batched PyTorch training of the three-level ansatz
+        if not isinstance(A, ThreeLevelSidebandAnsatz): raise ValueError("method='adam' for states is only implemented for the three-level sideband ansatz")
+        x, hist, extras = A.train_torch(psi, depth, kind='state', threshold=threshold, seed=seed, verbose=bool(verbose), **train_kwargs)
+        return SynthesisResult('state', A, depth, x, extras['loss'], hist, psi, 'adam', len(hist), extras=extras)
     loss = lambda x: 1.0 - abs(np.vdot(psi, A.ground_block(x, depth)[:, 0])) ** 2
     lag = None
     if hasattr(A, 'state_loss_and_grad'):                 # three-level sideband: analytic gradients
@@ -92,16 +103,22 @@ def synthesize_unitary(target, ansatz='snap-disp', depth=8, budget=200, method='
                        restarts=1, seed=None, verbose=0, gradient='fd', **ansatz_kwargs):
     """Find ``depth`` blocks whose qubit-ground block reproduces the L x L target unitary: minimizes
     (1/L^2) sum |V_nm - U_nm|^2.  With ``ansatz='sideband3'`` (three-level transmon, ``device=`` selects the calibration) the loss is, by default, insensitive to a
-    global phase, (1/L^2) min_phi ||V - e^{i phi} U||^2; pass ``phase_invariant=False`` for the plain Frobenius distance.  With ``ansatz='sideband'`` and ``method='adam'`` the angles are trained with PyTorch
+    global phase, (1/L^2) min_phi ||V - e^{i phi} U||^2; pass ``phase_invariant=False`` for the plain Frobenius distance.  The options of the three-level ansatz are passed as keywords: ``delta_range`` ('auto' = the one-sided window [chi_f (L - 1), 0] that contains every sideband
+    resonance, recommended for a device; (lo, hi) for your own window; None, the default, leaves the detuning unconstrained), ``delta_max`` (symmetric window, only to
+    reproduce the classification manuscript) and ``theta_bounds``; the EF pulse strength and the dynamical phase of |f> belong to the ``device``.  Defaults: ``budget=200``
+    BFGS iterations and one start per call (``restarts=1``).  With ``ansatz='sideband'`` and ``method='adam'`` the angles are trained with PyTorch
     (Adam with a step-decay learning rate; extra keyword arguments ``epochs``, ``lr``, ... are passed on). The sideband ansatz
     uses exact (analytic) gradients also with the default SciPy methods."""
     V = np.asarray(target.full() if hasattr(target, 'full') else target, dtype=complex)
     L = V.shape[0]
-    train_kwargs = {k: ansatz_kwargs.pop(k) for k in list(ansatz_kwargs) if k in ('epochs', 'lr', 'decay_steps', 'decay_rate', 'threshold_diff')}
+    train_kwargs = {k: ansatz_kwargs.pop(k) for k in list(ansatz_kwargs) if k in _TRAIN_KEYS}
     phase_invariant = ansatz_kwargs.pop('phase_invariant', True)       # only used by the three-level ansatz
     A = make_ansatz(ansatz, L, **ansatz_kwargs)
+    if method.lower() == 'adam' and isinstance(A, ThreeLevelSidebandAnsatz):           # batched PyTorch training (GPU), exact-gradient polish
+        x, hist, extras = A.train_torch(V, depth, kind='unitary', threshold=threshold, seed=seed, verbose=bool(verbose), phase_invariant=phase_invariant, **train_kwargs)
+        return SynthesisResult('unitary', A, depth, x, extras['loss'], hist, V, 'adam', len(hist), extras=extras)
     if method.lower() == 'adam':
-        if not isinstance(A, SidebandAnsatz): raise ValueError("method='adam' (PyTorch) is only implemented for the sideband ansatz")
+        if not isinstance(A, SidebandAnsatz): raise ValueError("method='adam' (PyTorch) is only implemented for the sideband and the three-level sideband ansatz")
         x, hist = A.train_torch(V, depth, threshold=threshold, seed=seed, verbose=bool(verbose), **train_kwargs)
         return SynthesisResult('unitary', A, depth, x, float(hist[-1]), hist, V, 'adam', len(hist))
     loss = lambda x: np.sum(np.abs(V - A.ground_block(x, depth)) ** 2) / L ** 2
