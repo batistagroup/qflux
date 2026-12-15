@@ -78,7 +78,12 @@ We also have companion notebooks for the pre-print manuscripts available:
 
 - [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) The Generalized Quantum Master Equation](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VI.ipynb)
 
-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) The Generalized Quantum Master Equation](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VIII.ipynb)
+- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) Quantum Error Mitigation and Partial Error Correction](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VIIa.ipynb)
+    - [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) Restricted Boltzmann Machine (RBM) for VQE (Hydrogen Molecule)](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VIIb.ipynb)
+    - [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) Probabilistic Error Cancellation (PCE) Examples](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VIIc.ipynb)
+    - [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) Probabilistic Error Cancellation (PCE) for VQE (Hydrogen Molecule)](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VIId.ipynb)
+
+- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg) Hybrid Qubit–Qumode Devices](https://colab.research.google.com/github/batistagroup/qflux/blob/master/demos/manuscript/SI_VIII.ipynb)
 
 ## Questions, Issues, and Feature Requests
 
