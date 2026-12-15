@@ -51,7 +51,7 @@ You can learn how to use `qflux` through the tutorial-format examples on this do
     - [GQME for Spin-Boson model](qflux/GQME/spin_boson_GQME.md)
     - [Quantum Algorithms of GQME](qflux/GQME/quantum_GQME_dilation.md)
 
-- ** Qumodes**
+- **Hybrid Qubit–Qumode Devices**
     - [Qumodes and Hybrid Devices: Overview](qflux/Qumodes/index.md)
     - [Anatomy of a Qumode Simulation](qflux/Qumodes/basics.md)
     - [States, Gates and Wigner Functions](qflux/Qumodes/states_gates.md)
